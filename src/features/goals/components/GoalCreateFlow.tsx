@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { showToast } from '@/shared/lib';
-import { Button, CheckIcon, ChevronRightIcon, Chip, NumberWheel, Sheet } from '@/shared/ui';
+import {
+  Button,
+  CheckIcon,
+  ChevronRightIcon,
+  Chip,
+  NumberWheel,
+  Sheet,
+  TextField,
+} from '@/shared/ui';
 import {
   useDiscardGoal,
   useCreateGoal,
@@ -786,58 +794,95 @@ function ReferenceStep({
   onSelect: (option: GoalReferenceOption) => void;
 }) {
   const options = useGoalReferenceOptions(metric.key);
-  const list = options.data ?? [];
-  const title =
-    metric.reference === 'exercise'
-      ? 'Welche Übung?'
-      : metric.reference === 'habit'
-        ? 'Welches Habit?'
-        : 'Welches Maß?';
-  const empty =
-    metric.reference === 'exercise'
-      ? 'Noch keine Übung abgeschlossen. Sobald du eine im Training gemacht hast, kannst du hier ein Ziel dafür setzen.'
-      : metric.reference === 'habit'
-        ? 'Noch kein Habit. Leg zuerst eins unter Ich → Habits an.'
-        : 'Keine Maße gefunden.';
+  const [search, setSearch] = useState('');
+  const all = options.data ?? [];
+  const isExercise = metric.reference === 'exercise';
+  const needle = search.trim().toLocaleLowerCase('de');
+  const list =
+    isExercise && needle
+      ? all.filter((o) => o.label.toLocaleLowerCase('de').includes(needle))
+      : all;
+  // Trained exercises come first (the database sorts them so); the catalogue follows.
+  const trained = isExercise ? list.filter((o) => o.lastUsedOn !== null) : list;
+  const untrained = isExercise ? list.filter((o) => o.lastUsedOn === null) : [];
+  const title = isExercise
+    ? 'Welche Übung?'
+    : metric.reference === 'habit'
+      ? 'Welches Habit?'
+      : 'Welches Maß?';
+  const empty = isExercise
+    ? needle
+      ? 'Keine Übung gefunden.'
+      : 'Keine Übungen im Katalog.'
+    : metric.reference === 'habit'
+      ? 'Noch kein Habit. Leg zuerst eins unter Ich → Habits an.'
+      : 'Keine Maße gefunden.';
+  const rows = (items: GoalReferenceOption[]) => (
+    <ul className="flex flex-col divide-y divide-border rounded-card bg-surface-2">
+      {items.map((o) => (
+        <li key={JSON.stringify(o.reference)}>
+          <OptionRow
+            label={o.label}
+            detail={
+              [
+                o.detail,
+                o.lastUsedOn
+                  ? `zuletzt ${lastUsed.format(new Date(`${o.lastUsedOn}T12:00:00`))}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') || null
+            }
+            selected={
+              selected !== null &&
+              JSON.stringify(selected.reference) === JSON.stringify(o.reference)
+            }
+            onSelect={() => {
+              onSelect(o);
+            }}
+          />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <Screen
       header={header}
       title={title}
       hint={
-        metric.reference === 'exercise'
-          ? 'Zuletzt trainierte zuerst. Ein eigenes Gerät zählt für sich.'
+        isExercise
+          ? 'Schon trainierte zuerst, darunter alle weiteren. Ein eigenes Gerät zählt für sich.'
           : undefined
       }
     >
+      {isExercise && (
+        <TextField
+          label="Übung suchen"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          value={search}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
+        />
+      )}
       {options.isPending ? null : list.length === 0 ? (
         <p className="py-6 text-center text-subhead text-text-subtle">{empty}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-border rounded-card bg-surface-2">
-          {list.map((o) => (
-            <li key={JSON.stringify(o.reference)}>
-              <OptionRow
-                label={o.label}
-                detail={
-                  [
-                    o.detail,
-                    o.lastUsedOn
-                      ? `zuletzt ${lastUsed.format(new Date(`${o.lastUsedOn}T12:00:00`))}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || null
-                }
-                selected={
-                  selected !== null &&
-                  JSON.stringify(selected.reference) === JSON.stringify(o.reference)
-                }
-                onSelect={() => {
-                  onSelect(o);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {trained.length > 0 && rows(trained)}
+          {untrained.length > 0 && (
+            <div className="flex flex-col gap-2">
+              {trained.length > 0 && (
+                <h4 className="px-1 text-footnote font-medium text-text-muted">
+                  Noch nicht trainiert
+                </h4>
+              )}
+              {rows(untrained)}
+            </div>
+          )}
+        </>
       )}
     </Screen>
   );

@@ -1,11 +1,11 @@
 -- discard_goal: undo right after creating removes the goal; only the owner, only shortly
--- after creating.
+-- after creating. delete_goal: an ended (archived) goal can be deleted for good.
 --   a1 has the goals · a2 is in the same group
 
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(6);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -55,6 +55,31 @@ select throws_ok(
   '22023', 'goal_too_old_to_discard', 'an older goal is archived, not discarded');
 select results_eq(
   $$select count(*) from public.goals$$, $$values (1::bigint)$$, 'and it is still there');
+
+-- delete_goal
+select throws_ok(
+  $$select public.delete_goal('90000000-0000-4000-8000-000000000002')$$,
+  '22023', 'goal_not_archived', 'a running goal cannot be deleted, it is ended first');
+select public.archive_goal('90000000-0000-4000-8000-000000000002', true);
+set local request.jwt.claims to '{"sub": "22222222-2222-4222-8222-222222222222", "role": "authenticated"}';
+select throws_ok(
+  $$select public.delete_goal('90000000-0000-4000-8000-000000000002')$$,
+  '42501', 'goal_not_found', 'another person cannot delete my ended goal');
+set local request.jwt.claims to '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}';
+select lives_ok(
+  $$select public.delete_goal('90000000-0000-4000-8000-000000000002')$$,
+  'I can delete my ended goal');
+select results_eq(
+  $$select count(*) from public.goals$$, $$values (0::bigint)$$, 'it is gone');
+reset role;
+select results_eq(
+  $$select count(*) from public.goal_versions$$, $$values (0::bigint)$$,
+  'with its versions');
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}';
+select throws_ok(
+  $$select public.delete_goal('90000000-0000-4000-8000-000000000002')$$,
+  '42501', 'goal_not_found', 'a second delete finds nothing');
 
 select * from finish();
 rollback;

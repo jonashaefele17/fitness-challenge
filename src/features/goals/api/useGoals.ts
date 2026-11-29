@@ -496,6 +496,22 @@ export function useDiscardGoal() {
   });
 }
 
+/** Delete one of my ended (archived) goals for good. No undo: the caller asks first. */
+export function useDeleteGoal() {
+  const cache = useGoalCache();
+  return useMutation({
+    mutationFn: async (goalId: string) => {
+      const { error } = await supabase.rpc('delete_goal', { p_goal_id: goalId });
+      if (error) throw error;
+    },
+    onMutate: (goalId) => cache.change((list) => list.filter((g) => g.id !== goalId)),
+    onError: (_error, _input, snapshots) => {
+      cache.rollback(snapshots);
+    },
+    onSettled: cache.refresh,
+  });
+}
+
 /** Archive a goal (gone from the list, kept; others no longer see it). Undo: useRestoreGoal. */
 export function useArchiveGoal() {
   const cache = useGoalCache();

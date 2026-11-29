@@ -3,6 +3,7 @@ import { showToast } from '@/shared/lib';
 import { Button, Sheet } from '@/shared/ui';
 import {
   useArchiveGoal,
+  useDeleteGoal,
   useGoalHistory,
   useGoalLine,
   useRestoreGoal,
@@ -64,6 +65,8 @@ export function GoalDetailSheet({
   const update = useUpdateGoal();
   const archive = useArchiveGoal();
   const restore = useRestoreGoal();
+  const remove = useDeleteGoal();
+  const [deleting, setDeleting] = useState(false);
   const [today] = useState(todayKey);
   const [editing, setEditing] = useState(false);
   const history = useGoalHistory(open && goal ? goal.id : null);
@@ -228,6 +231,53 @@ export function GoalDetailSheet({
               Wieder aufnehmen
             </Button>
           )}
+          {!readOnly && !adjust && !frame?.lockedNote && goal.archivedAt !== null && (
+            <Button
+              variant="danger"
+              fullWidth
+              onClick={() => {
+                setDeleting(true);
+              }}
+            >
+              Endgültig löschen
+            </Button>
+          )}
+          <Sheet
+            open={open && deleting}
+            onOpenChange={setDeleting}
+            title="Ziel endgültig löschen?"
+            description="Das Ziel verschwindet mit seinem Verlauf und lässt sich nicht zurückholen."
+          >
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="danger"
+                fullWidth
+                onClick={() => {
+                  setDeleting(false);
+                  onOpenChange(false);
+                  remove.mutate(goal.id, {
+                    onSuccess: () => {
+                      showToast('Ziel gelöscht');
+                    },
+                    onError: () => {
+                      showToast('Ziel konnte nicht gelöscht werden.');
+                    },
+                  });
+                }}
+              >
+                Löschen
+              </Button>
+              <Button
+                variant="ghost"
+                fullWidth
+                onClick={() => {
+                  setDeleting(false);
+                }}
+              >
+                Behalten
+              </Button>
+            </div>
+          </Sheet>
           {adjust ? (
             <GoalAdjustEditor
               goal={goal}

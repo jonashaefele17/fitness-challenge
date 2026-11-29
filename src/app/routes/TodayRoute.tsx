@@ -8,6 +8,7 @@ import { useMyProfile } from '@/features/profile';
 import { Screen } from '@/shared/ui';
 import { targetParams, useOpenTarget } from '../targets';
 import { TodayHero } from '../today/TodayHero';
+import { TodayUpcoming } from '../today/TodayUpcoming';
 import { WeekStrip } from '../today/WeekStrip';
 
 const dateLine = new Intl.DateTimeFormat('de', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -23,6 +24,8 @@ export function TodayRoute() {
   // Opened from a reminder: the check-in at that habit.
   const [params, setParams] = useSearchParams();
   const [today] = useState(() => dateLine.format(new Date()));
+  // Opened for something else (a reminder's link): the season setup does not open by itself.
+  const [linkAtMount] = useState(() => params.toString() !== '');
   const name = profile.data?.displayName;
 
   return (
@@ -43,6 +46,7 @@ export function TodayRoute() {
         />
         <WeighTodayCard />
         <CheckinTodayCard />
+        <TodayUpcoming autoOpenSetup={!linkAtMount && !bellOpen} />
         <WeekStrip />
         <RecentNotifications
           onOpenTarget={openTarget}

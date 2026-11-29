@@ -20,8 +20,12 @@ export interface FeedCard {
   actorId: string;
   /** Local day, "2026-11-21". */
   day: string;
-  /** A person's day, or the small card for joining the group. */
-  kind: 'day' | 'joined';
+  /**
+   * A person's day, the small card for joining the group, or a season card (season_announced,
+   * season_started, season_goal_corrected; actor: the admin · season_habit_changed,
+   * season_goal_adjusted, season_stage_recap; actor: the participant).
+   */
+  kind: 'day' | 'joined' | 'season';
   latestAt: string;
   lastActivityAt: string;
   events: FeedEvent[];

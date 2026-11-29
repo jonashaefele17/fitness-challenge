@@ -193,3 +193,32 @@ export const QuestionIcon = (p: IconProps) => (
     <path d="M12 17.5h.01" />
   </Icon>
 );
+
+/** Settings (Tabler "settings", MIT). */
+export const GearIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M10.33 4.32c.43-1.76 2.93-1.76 3.35 0a1.72 1.72 0 0 0 2.57 1.07c1.54-.94 3.31.83 2.37 2.37a1.72 1.72 0 0 0 1.06 2.57c1.76.43 1.76 2.93 0 3.35a1.72 1.72 0 0 0-1.07 2.57c.94 1.54-.83 3.31-2.37 2.37a1.72 1.72 0 0 0-2.57 1.06c-.43 1.76-2.93 1.76-3.35 0a1.72 1.72 0 0 0-2.57-1.07c-1.54.94-3.31-.83-2.37-2.37a1.72 1.72 0 0 0-1.06-2.57c-1.76-.43-1.76-2.93 0-3.35a1.72 1.72 0 0 0 1.07-2.57c-.94-1.54.83-3.31 2.37-2.37 1 .61 2.3.07 2.57-1.06z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+);
+
+export const FlagIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Icon>
+);
+
+/** A finish flag (chequered): the season's end. */
+export const FinishFlagIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 21V4M5 4h14v8H5" />
+    <path d="M5 4h4.7v4H5zM14.3 4H19v4h-4.7zM9.7 8h4.6v4H9.7z" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const ScaleIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M8.5 9a5 5 0 0 1 7 0M12 9.5l1-1.5" />
+  </Icon>
+);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { targetPath } from './targets';
+import { settingsPath, targetPath } from './targets';
 
 const event = { groupId: 'g', type: 'feed_event', id: 'e1' };
 
@@ -68,5 +68,24 @@ describe('targetPath', () => {
     expect(targetPath({ groupId: 'g', type: 'plan', id: 'p1' }, { thread: false })).toBe(
       '/training?termin=p1',
     );
+  });
+
+  it('opens a season under Ich → Ziele (season pushes)', () => {
+    expect(targetPath({ groupId: 'g', type: 'season', id: 's1' }, { thread: false })).toBe(
+      '/ich?saison=s1',
+    );
+  });
+
+  it('opens a goal, with its thread for comments', () => {
+    expect(targetPath({ groupId: 'g', type: 'goal', id: 'g1' }, { thread: false })).toBe(
+      '/ich?ziel=g1',
+    );
+    expect(
+      targetPath({ groupId: 'g', type: 'goal', id: 'g1' }, { thread: true, commentId: 'c1' }),
+    ).toBe('/ich?ziel=g1&thread=1&kommentar=c1');
+  });
+
+  it('opens the settings under Ich (gear)', () => {
+    expect(settingsPath()).toBe('/ich?einstellungen=1');
   });
 });

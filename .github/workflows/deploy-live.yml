@@ -1,0 +1,127 @@
+name: Deploy live
+
+# Started by hand only (Actions → Deploy live → Run workflow), and only from main:
+# what goes live has been on staging first.
+#
+# GitHub Pages serves one site per repository and this repository's site is staging.
+# The live app is therefore published to a second repository that only holds the
+# build output (vars.PAGES_REPOSITORY, branch gh-pages), through a deploy key.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Apply migrations to live
+    runs-on: ubuntu-latest
+    environment: live
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Deploy live runs from main only (got $GITHUB_REF)."
+          exit 1
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: supabase db push
+        run: npx supabase db push --remote="$LIVE_DB_URL" --yes
+        env:
+          LIVE_DB_URL: ${{ secrets.LIVE_DB_URL }}
+
+  functions:
+    name: Deploy edge functions and push config
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: live
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      PAGES_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Project ref and app address
+        run: |
+          host="${SUPABASE_URL#https://}"
+          echo "PROJECT_REF=${host%%.*}" >> "$GITHUB_ENV"
+          echo "VAPID_SUBJECT=https://${PAGES_REPOSITORY%%/*}.github.io/${PAGES_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+      - name: Function secrets
+        run: >-
+          npx supabase secrets set --remote="$PROJECT_REF" --yes
+          VAPID_PUBLIC_KEY="$VAPID_PUBLIC_KEY"
+          VAPID_PRIVATE_KEY="$VAPID_PRIVATE_KEY"
+          VAPID_SUBJECT="$VAPID_SUBJECT"
+          CRON_SECRET="$CRON_SECRET"
+        env:
+          VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      - name: Deploy send-push
+        run: npx supabase functions deploy send-push --remote="$PROJECT_REF" --no-verify-jwt --use-api --yes
+      # pg_cron reads the function URL and the shared secret from Vault.
+      - name: Vault values for the push schedule
+        run: |
+          psql "$LIVE_DB_URL" -v ON_ERROR_STOP=1 -q \
+            -v url="$SUPABASE_URL/functions/v1/send-push" -v secret="$CRON_SECRET" <<'SQL'
+          delete from vault.secrets where name in ('push_function_url', 'cron_secret');
+          select vault.create_secret(:'url', 'push_function_url');
+          select vault.create_secret(:'secret', 'cron_secret');
+          SQL
+        env:
+          LIVE_DB_URL: ${{ secrets.LIVE_DB_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+
+  publish:
+    name: Build app and publish to the hosting repository
+    needs: [migrate, functions]
+    runs-on: ubuntu-latest
+    environment: live
+    env:
+      PAGES_REPOSITORY: ${{ vars.PAGES_REPOSITORY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Base path
+        run: echo "VITE_BASE_PATH=/${PAGES_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+      # GitHub Pages has no SPA fallback; serve the app shell for unknown paths.
+      # .nojekyll: publish the files as they are.
+      - run: cp dist/index.html dist/404.html && touch dist/.nojekyll
+      - name: Push the build to gh-pages of the hosting repository
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$PAGES_DEPLOY_KEY" > ~/.ssh/pages_deploy_key
+          chmod 600 ~/.ssh/pages_deploy_key
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/pages_deploy_key -o IdentitiesOnly=yes"
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy $GITHUB_SHA"
+          git push -f "git@github.com:$PAGES_REPOSITORY.git" gh-pages
+        env:
+          PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}

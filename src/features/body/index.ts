@@ -22,7 +22,9 @@ export {
   weightProgressOptions,
   type NewWeighIn,
 } from './api/useWeight';
+export { bodyMarkerLabel, bodyMarkerText, upcomingBodyMarkers } from './markers';
 export {
+  useBodyDayMarkers,
   useCheckins,
   useCheckinStatus,
   useDeleteCheckin,
@@ -86,3 +88,5 @@ export { DayWeight } from './components/DayWeight';
 export { WeighInSheet } from './components/WeighInSheet';
 export { WeighTodayCard } from './components/WeighTodayCard';
 export { WeightWeekLine } from './components/WeightWeekLine';
+export { WeighReminderFields } from './components/ReminderSheet';
+export { WeightShareChoice } from './components/SharingSheet';

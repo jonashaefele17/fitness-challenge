@@ -79,6 +79,20 @@ function describe(item: PushItem): string {
       return 'Wiegen';
     case 'body_checkin_reminder':
       return 'Zwischenstand';
+    case 'season_setup':
+      return 'lädt dich zur Saison ein';
+    case 'season_ready_reminder':
+      return 'Morgen startet die Saison';
+    case 'season_started':
+      return 'Die Saison läuft';
+    case 'season_stage_started':
+      return 'Neue Etappe – Zeit zum Anpassen';
+    case 'season_goal_corrected':
+      return 'hat dein Saisonziel korrigiert';
+    case 'season_habit_edit_open':
+      return 'gibt die Regel deines Saison-Habits für 24 Stunden frei';
+    case 'season_habit_changed':
+      return 'hat die Regel eines Saison-Habits geändert';
     case 'comment':
       return item.category === 'comments_on_mine'
         ? `hat ${ownObject(item.target)} kommentiert`

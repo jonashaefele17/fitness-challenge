@@ -769,6 +769,194 @@ export type Database = {
           },
         ];
       };
+      goal_metrics: {
+        Row: {
+          description: string;
+          key: string;
+          kind: string;
+          label: string;
+          offered: boolean;
+          reference: string | null;
+          sort: number;
+          unit: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          description: string;
+          key: string;
+          kind: string;
+          label: string;
+          offered?: boolean;
+          reference?: string | null;
+          sort: number;
+          unit?: string | null;
+        };
+        Update: {
+          description?: string;
+          key?: string;
+          kind?: string;
+          label?: string;
+          offered?: boolean;
+          reference?: string | null;
+          sort?: number;
+          unit?: string | null;
+        };
+        Relationships: [];
+      };
+      goal_versions: {
+        Row: {
+          created_at: string;
+          goal_id: string;
+          min_value: number | null;
+          target_value: number;
+          valid_from: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          goal_id: string;
+          min_value?: number | null;
+          target_value: number;
+          valid_from: string;
+        };
+        Update: {
+          created_at?: string;
+          goal_id?: string;
+          min_value?: number | null;
+          target_value?: number;
+          valid_from?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'goal_versions_goal_id_fkey';
+            columns: ['goal_id'];
+            isOneToOne: false;
+            referencedRelation: 'goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      goal_waypoints: {
+        Row: {
+          created_at: string;
+          goal_id: string;
+          on_date: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          goal_id: string;
+          on_date: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          goal_id?: string;
+          on_date?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'goal_waypoints_goal_id_fkey';
+            columns: ['goal_id'];
+            isOneToOne: false;
+            referencedRelation: 'goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      goals: {
+        Row: {
+          archived_at: string | null;
+          created_at: string;
+          device_id: string | null;
+          ends_on: string;
+          exercise_id: string | null;
+          habit_id: string | null;
+          id: string;
+          measurement_kind: string | null;
+          metric: string;
+          reps: number | null;
+          start_value: number | null;
+          starts_on: string;
+          updated_at: string;
+          user_id: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          archived_at?: string | null;
+          created_at?: string;
+          device_id?: string | null;
+          ends_on: string;
+          exercise_id?: string | null;
+          habit_id?: string | null;
+          id?: string;
+          measurement_kind?: string | null;
+          metric: string;
+          reps?: number | null;
+          start_value?: number | null;
+          starts_on: string;
+          updated_at?: string;
+          user_id?: string;
+          visibility?: string;
+        };
+        Update: {
+          archived_at?: string | null;
+          created_at?: string;
+          device_id?: string | null;
+          ends_on?: string;
+          exercise_id?: string | null;
+          habit_id?: string | null;
+          id?: string;
+          measurement_kind?: string | null;
+          metric?: string;
+          reps?: number | null;
+          start_value?: number | null;
+          starts_on?: string;
+          updated_at?: string;
+          user_id?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'goals_device_id_fkey';
+            columns: ['device_id'];
+            isOneToOne: false;
+            referencedRelation: 'devices';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'goals_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'goals_habit_id_fkey';
+            columns: ['habit_id'];
+            isOneToOne: false;
+            referencedRelation: 'habits';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'goals_measurement_kind_fkey';
+            columns: ['measurement_kind'];
+            isOneToOne: false;
+            referencedRelation: 'body_measurement_kinds';
+            referencedColumns: ['key'];
+          },
+          {
+            foreignKeyName: 'goals_metric_fkey';
+            columns: ['metric'];
+            isOneToOne: false;
+            referencedRelation: 'goal_metrics';
+            referencedColumns: ['key'];
+          },
+        ];
+      };
       group_members: {
         Row: {
           group_id: string;
@@ -2154,6 +2342,243 @@ export type Database = {
         };
         Relationships: [];
       };
+      season_goals: {
+        Row: {
+          created_at: string;
+          goal_id: string;
+          season_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          goal_id: string;
+          season_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          goal_id?: string;
+          season_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'season_goals_goal_id_fkey';
+            columns: ['goal_id'];
+            isOneToOne: true;
+            referencedRelation: 'goals';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'season_goals_season_id_user_id_fkey';
+            columns: ['season_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'season_members';
+            referencedColumns: ['season_id', 'user_id'];
+          },
+        ];
+      };
+      season_habits: {
+        Row: {
+          created_at: string;
+          edit_open_until: string | null;
+          edit_opened_by: string | null;
+          habit_id: string;
+          season_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          edit_open_until?: string | null;
+          edit_opened_by?: string | null;
+          habit_id: string;
+          season_id: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          edit_open_until?: string | null;
+          edit_opened_by?: string | null;
+          habit_id?: string;
+          season_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'season_habits_edit_opened_by_fkey';
+            columns: ['edit_opened_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'season_habits_habit_id_fkey';
+            columns: ['habit_id'];
+            isOneToOne: false;
+            referencedRelation: 'habits';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'season_habits_season_id_user_id_fkey';
+            columns: ['season_id', 'user_id'];
+            isOneToOne: false;
+            referencedRelation: 'season_members';
+            referencedColumns: ['season_id', 'user_id'];
+          },
+        ];
+      };
+      season_members: {
+        Row: {
+          added_at: string;
+          late_entry: boolean;
+          ready_at: string | null;
+          season_id: string;
+          starts_on: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          late_entry?: boolean;
+          ready_at?: string | null;
+          season_id: string;
+          starts_on: string;
+          user_id: string;
+        };
+        Update: {
+          added_at?: string;
+          late_entry?: boolean;
+          ready_at?: string | null;
+          season_id?: string;
+          starts_on?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'season_members_season_id_fkey';
+            columns: ['season_id'];
+            isOneToOne: false;
+            referencedRelation: 'seasons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'season_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      season_notification_log: {
+        Row: {
+          event: string;
+          season_id: string;
+          sent_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event: string;
+          season_id: string;
+          sent_at?: string;
+          user_id: string;
+        };
+        Update: {
+          event?: string;
+          season_id?: string;
+          sent_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'season_notification_log_season_id_fkey';
+            columns: ['season_id'];
+            isOneToOne: false;
+            referencedRelation: 'seasons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'season_notification_log_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      seasons: {
+        Row: {
+          cancelled_at: string | null;
+          checkin_every_weeks: number | null;
+          created_at: string;
+          created_by: string | null;
+          ends_on: string;
+          group_id: string;
+          id: string;
+          name: string;
+          required_metrics: string[];
+          setup_opens_on: string;
+          stage_weeks: number;
+          starts_on: string;
+          time_zone: string;
+          updated_at: string;
+          weigh_weekly: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_at?: string | null;
+          checkin_every_weeks?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on: string;
+          group_id: string;
+          id?: string;
+          name: string;
+          required_metrics?: string[];
+          setup_opens_on: string;
+          stage_weeks?: number;
+          starts_on: string;
+          time_zone?: string;
+          updated_at?: string;
+          weigh_weekly?: boolean;
+        };
+        Update: {
+          cancelled_at?: string | null;
+          checkin_every_weeks?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          ends_on?: string;
+          group_id?: string;
+          id?: string;
+          name?: string;
+          required_metrics?: string[];
+          setup_opens_on?: string;
+          stage_weeks?: number;
+          starts_on?: string;
+          time_zone?: string;
+          updated_at?: string;
+          weigh_weekly?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'seasons_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'seasons_group_id_fkey';
+            columns: ['group_id'];
+            isOneToOne: false;
+            referencedRelation: 'groups';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       target_types: {
         Row: {
           can_view_fn: unknown;
@@ -2747,6 +3172,23 @@ export type Database = {
         };
         Returns: string;
       };
+      add_season_participant: {
+        Args: { p_season_id: string; p_starts_on?: string; p_user_id: string };
+        Returns: undefined;
+      };
+      adjust_season_goal: {
+        Args: {
+          p_goal_id: string;
+          p_keep_waypoints?: boolean;
+          p_min_value: number;
+          p_target_value: number;
+        };
+        Returns: string[];
+      };
+      adjust_season_goal_waypoints: {
+        Args: { p_goal_id: string; p_points: Json };
+        Returns: undefined;
+      };
       adopt_habit: {
         Args: { p_def: Json; p_source_id: string; p_valid_from: string };
         Returns: string;
@@ -2755,6 +3197,7 @@ export type Database = {
         Args: { p_accept: boolean; p_plan_id: string; p_user_id: string };
         Returns: undefined;
       };
+      archive_goal: { Args: { p_archive: boolean; p_goal_id: string }; Returns: undefined };
       archive_habit: { Args: { p_archive: boolean; p_habit_id: string }; Returns: undefined };
       body_checkin_status: {
         Args: { p_today: string; p_user_id: string };
@@ -2765,6 +3208,13 @@ export type Database = {
           last_done_on: string;
           last_on: string;
           next_due_on: string;
+        }[];
+      };
+      body_day_markers: {
+        Args: { p_from: string; p_to: string; p_today?: string };
+        Returns: {
+          kind: string;
+          on_date: string;
         }[];
       };
       body_measurement_history: {
@@ -2798,6 +3248,7 @@ export type Database = {
           thumb_path: string;
         }[];
       };
+      cancel_season: { Args: { p_season_id: string }; Returns: undefined };
       check_invite: {
         Args: { p_code: string };
         Returns: {
@@ -2828,6 +3279,51 @@ export type Database = {
         }[];
       };
       copy_template: { Args: { p_template_id: string }; Returns: string };
+      correct_season_goal: {
+        Args: {
+          p_goal_id: string;
+          p_min_value: number;
+          p_start_value: number;
+          p_target_value: number;
+          p_valid_from?: string;
+        };
+        Returns: undefined;
+      };
+      create_goal: {
+        Args: {
+          p_device_id?: string;
+          p_ends_on: string;
+          p_exercise_id?: string;
+          p_habit_id?: string;
+          p_id: string;
+          p_measurement_kind?: string;
+          p_metric: string;
+          p_min_value: number;
+          p_reps?: number;
+          p_start_value: number;
+          p_starts_on: string;
+          p_target_value: number;
+          p_visibility?: string;
+        };
+        Returns: string;
+      };
+      create_season: {
+        Args: {
+          p_checkin_every_weeks?: number;
+          p_ends_on: string;
+          p_group_id: string;
+          p_id: string;
+          p_name: string;
+          p_participants?: string[];
+          p_required_metrics?: string[];
+          p_setup_opens_on?: string;
+          p_stage_weeks?: number;
+          p_starts_on: string;
+          p_weigh_weekly?: boolean;
+        };
+        Returns: string;
+      };
+      discard_goal: { Args: { p_goal_id: string }; Returns: undefined };
       exercise_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2952,6 +3448,172 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      goal_history: {
+        Args: { p_goal_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          expected_value: number;
+          min_value: number;
+          on_date: string;
+          progress_pct: number;
+          state: string;
+          target_value: number;
+          value: number;
+        }[];
+      };
+      goal_line: {
+        Args: { p_goal_id: string };
+        Returns: {
+          on_date: string;
+          target_after: number;
+          target_before: number;
+          target_change: boolean;
+          value: number;
+          waypoint: boolean;
+        }[];
+      };
+      goal_progress: {
+        Args: {
+          p_goal_id?: string;
+          p_include_archived?: boolean;
+          p_time_zone?: string;
+          p_today?: string;
+          p_user_id?: string;
+        };
+        Returns: {
+          archived_at: string;
+          best_duration_seconds: number;
+          best_reps: number;
+          best_weight_kg: number;
+          count_unit: string;
+          counted: number;
+          created_at: string;
+          current_on: string;
+          current_value: number;
+          device_id: string;
+          ends_on: string;
+          evaluated_on: string;
+          exercise_id: string;
+          expected_value: number;
+          habit_id: string;
+          id: string;
+          measurement_kind: string;
+          metric: string;
+          metric_kind: string;
+          metric_label: string;
+          min_met: number;
+          min_value: number;
+          on_track: boolean;
+          phase: string;
+          progress_pct: number;
+          reference_detail: string;
+          reference_label: string;
+          reps: number;
+          start_value: number;
+          starts_on: string;
+          status: string;
+          target_met: number;
+          target_value: number;
+          unit: string;
+          user_id: string;
+          values_hidden: boolean;
+          visibility: string;
+          week_done: number;
+          week_min: number;
+          week_target: number;
+        }[];
+      };
+      goal_reference_options: {
+        Args: { p_metric: string };
+        Returns: {
+          detail: string;
+          device_id: string;
+          exercise_id: string;
+          habit_id: string;
+          label: string;
+          last_used_on: string;
+          measurement_kind: string;
+          needs_reps: boolean;
+          unit: string;
+        }[];
+      };
+      goal_start_suggestion: {
+        Args: {
+          p_device_id?: string;
+          p_exercise_id?: string;
+          p_habit_id?: string;
+          p_measurement_kind?: string;
+          p_metric: string;
+          p_reps?: number;
+          p_time_zone?: string;
+          p_today?: string;
+        };
+        Returns: {
+          best_duration_seconds: number;
+          best_reps: number;
+          best_weight_kg: number;
+          on_date: string;
+          reps: number;
+          value: number;
+        }[];
+      };
+      group_habit_weeks: {
+        Args: {
+          p_from: string;
+          p_group_id: string;
+          p_time_zone?: string;
+          p_to: string;
+          p_today?: string;
+        };
+        Returns: {
+          counted: number;
+          quota_pct: number;
+          user_id: string;
+          week_start: string;
+        }[];
+      };
+      group_seasons: {
+        Args: { p_group_id: string; p_today?: string };
+        Returns: {
+          cancelled_at: string;
+          checkin_every_weeks: number;
+          created_at: string;
+          created_by: string;
+          days_until_end: number;
+          days_until_start: number;
+          ends_on: string;
+          group_id: string;
+          id: string;
+          is_participant: boolean;
+          my_late_entry: boolean;
+          my_locked: boolean;
+          my_missing_metrics: string[];
+          my_ready_at: string;
+          my_starts_on: string;
+          name: string;
+          participant_count: number;
+          phase: string;
+          ready_count: number;
+          required_metrics: string[];
+          setup_opens_on: string;
+          stage_count: number;
+          stage_ends_on: string;
+          stage_number: number;
+          stage_weeks: number;
+          starts_on: string;
+          time_zone: string;
+          week_count: number;
+          week_number: number;
+          weigh_weekly: boolean;
+          window_open_until: string;
+        }[];
+      };
+      group_training_days: {
+        Args: { p_from: string; p_group_id: string; p_time_zone: string; p_to: string };
+        Returns: {
+          on_date: string;
+          user_id: string;
+        }[];
+      };
       habit_days: {
         Args: {
           p_from: string;
@@ -3034,6 +3696,8 @@ export type Database = {
           week_start: string;
         }[];
       };
+      link_season_goal: { Args: { p_goal_id: string; p_season_id: string }; Returns: undefined };
+      link_season_habit: { Args: { p_habit_id: string; p_season_id: string }; Returns: undefined };
       live_keep_private: { Args: { p_item_id: string }; Returns: undefined };
       live_peer_sets: {
         Args: { p_workout_id: string };
@@ -3093,6 +3757,10 @@ export type Database = {
           plan_id: string;
           status: string;
         }[];
+      };
+      open_season_habit_edit: {
+        Args: { p_habit_id: string; p_season_id: string };
+        Returns: string;
       };
       plan_occurrences: {
         Args: { p_from: string; p_to: string; p_user_id: string };
@@ -3169,6 +3837,10 @@ export type Database = {
         Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string };
         Returns: undefined;
       };
+      remove_season_participant: {
+        Args: { p_season_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       report_push_result: {
         Args: { p_gone: boolean; p_ok: boolean; p_subscription_id: string };
         Returns: undefined;
@@ -3221,10 +3893,134 @@ export type Database = {
           name: string;
         }[];
       };
+      season_day_markers: {
+        Args: { p_from: string; p_group_id: string; p_to: string };
+        Returns: {
+          kind: string;
+          on_date: string;
+          season_id: string;
+          season_name: string;
+        }[];
+      };
+      season_goal_adjustments: {
+        Args: { p_season_id: string };
+        Returns: {
+          goal_id: string;
+          on_date: string;
+          user_id: string;
+        }[];
+      };
+      season_habit_weeks: {
+        Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          counted: number;
+          quota_pct: number;
+          user_id: string;
+          week_start: string;
+        }[];
+      };
+      season_habits_overview: {
+        Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          count_unit: string;
+          counted: number;
+          edit_open_until: string;
+          frequency: string;
+          habit_id: string;
+          input_type: string;
+          locked: boolean;
+          met: number;
+          name: string;
+          options: Json;
+          quota_pct: number;
+          rule: Json;
+          source: string;
+          times_per_week: number;
+          unit: string;
+          user_id: string;
+          weekdays: number[];
+        }[];
+      };
+      season_overview: {
+        Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          checkins_done: number;
+          checkins_due: number;
+          goals: Json;
+          habit_count: number;
+          habit_quota_pct: number;
+          starts_on: string;
+          training_weeks: number;
+          training_weeks_met: number;
+          user_id: string;
+          weigh_weeks_done: number;
+          weigh_weeks_due: number;
+        }[];
+      };
+      season_participants: {
+        Args: { p_season_id: string };
+        Returns: {
+          added_at: string;
+          goal_count: number;
+          late_entry: boolean;
+          locked: boolean;
+          missing_metrics: string[];
+          ready_at: string;
+          starts_on: string;
+          user_id: string;
+        }[];
+      };
+      season_progress_weeks: {
+        Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          goal_progress_pct: number;
+          on_date: string;
+          user_id: string;
+        }[];
+      };
+      season_stage_recap: {
+        Args: { p_season_id: string; p_stage: number; p_time_zone?: string; p_user_id: string };
+        Returns: {
+          goal_id: string;
+          habit_count: number;
+          habit_quota_pct: number;
+          kind: string;
+          metric: string;
+          metric_label: string;
+          reached: boolean;
+          reference_label: string;
+          reps: number;
+          stage_target: number;
+          status: string;
+          unit: string;
+          value: number;
+          values_hidden: boolean;
+          weeks_counted: number;
+          weeks_met: number;
+        }[];
+      };
+      season_stages: {
+        Args: { p_season_id: string; p_today?: string };
+        Returns: {
+          ends_on: string;
+          is_current: boolean;
+          stage_number: number;
+          starts_on: string;
+        }[];
+      };
+      season_strength_weeks: {
+        Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
+        Returns: {
+          on_date: string;
+          strength_pct: number;
+          user_id: string;
+        }[];
+      };
       set_body_checkin_photos: {
         Args: { p_checkin_id: string; p_photo_ids: string[] };
         Returns: number;
       };
+      set_goal_waypoints: { Args: { p_goal_id: string; p_points: Json }; Returns: undefined };
       set_habit_entry: {
         Args: { p_habit_id: string; p_on_date: string; p_source?: string; p_value: Json };
         Returns: undefined;
@@ -3249,6 +4045,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      set_season_ready: { Args: { p_ready: boolean; p_season_id: string }; Returns: undefined };
       skip_body_checkin: { Args: { p_id?: string; p_on_date: string }; Returns: string };
       start_workout: {
         Args: {
@@ -3307,7 +4104,39 @@ export type Database = {
           user_id: string;
         }[];
       };
+      unlink_season_goal: { Args: { p_goal_id: string; p_season_id: string }; Returns: undefined };
+      unlink_season_habit: {
+        Args: { p_habit_id: string; p_season_id: string };
+        Returns: undefined;
+      };
       unregister_push_subscription: { Args: { p_endpoint: string }; Returns: undefined };
+      update_goal: {
+        Args: {
+          p_ends_on: string;
+          p_goal_id: string;
+          p_min_value: number;
+          p_start_value: number;
+          p_starts_on: string;
+          p_target_value: number;
+          p_valid_from?: string;
+          p_visibility: string;
+        };
+        Returns: undefined;
+      };
+      update_season: {
+        Args: {
+          p_checkin_every_weeks: number;
+          p_ends_on: string;
+          p_name: string;
+          p_required_metrics: string[];
+          p_season_id: string;
+          p_setup_opens_on: string;
+          p_stage_weeks?: number;
+          p_starts_on: string;
+          p_weigh_weekly: boolean;
+        };
+        Returns: undefined;
+      };
       update_workout_time: {
         Args: { p_duration_seconds: number; p_started_at: string; p_workout_id: string };
         Returns: undefined;

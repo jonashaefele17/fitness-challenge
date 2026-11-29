@@ -49,7 +49,7 @@ supabase/
   tests/            pgTAP RLS tests
   seed.sql          local-only fixtures
 scripts/            invite codes, database export, Vitest wrapper
-.github/workflows/  ci, deploy-staging, db-export
+.github/workflows/  ci, deploy-staging, deploy-live, db-export
 ```
 
 ESLint enforces two architecture rules: features are imported only through their `index.ts`, and only `shared/lib/supabase.ts` and `features/*/api` may import Supabase.
@@ -62,6 +62,7 @@ Groups are tenants (`groups`, `group_members` n:m with role `admin | member`). I
 
 - `ci.yml`: format, lint, typecheck, unit tests, build; migrations + RLS tests + generated-types check on a fresh database.
 - `deploy-staging.yml`: on push to `main` (or manual run): `supabase db push` to staging, build with base path `/fitness-challenge/`, publish to GitHub Pages.
+- `deploy-live.yml`: manual run from `main` only: `supabase db push` to live, edge function and push config, build with the live values, push the build to the `gh-pages` branch of the hosting repository (`vars.PAGES_REPOSITORY`) through a deploy key. GitHub Pages serves one site per repository, so live has its own.
 - `db-export.yml`: weekly encrypted dump of staging and live as workflow artifacts.
 
 ## Credits

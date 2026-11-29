@@ -6,6 +6,7 @@ import {
   useGoalHistory,
   useGoalLine,
   useRestoreGoal,
+  useSetGoalWaypoints,
   useUpdateGoal,
 } from '../api/useGoals';
 import { todayKey } from '../dates';
@@ -19,11 +20,19 @@ import {
   thisWeekText,
 } from '../format';
 import { undoGoalUpdate } from '../goal';
+import {
+  keptStageTargets,
+  lineWaypoints,
+  offersStageTargets,
+  resetStagesText,
+} from '../stageTargets';
 import type { Goal, GoalFrame, UpdateGoalInput } from '../types';
 import { formatGoalDay, formatGoalPeriod, periodStateText } from '../view';
+import { GoalAdjustEditor } from './GoalAdjustEditor';
 import { GoalChart } from './GoalChart';
 import { GoalEditSheet } from './GoalEditSheet';
 import { GoalProgressBar, GoalStageLine, GoalStatusLine } from './GoalBits';
+import { GoalStageTargetsSheet, StageTargetsRow } from './GoalStageTargets';
 
 /**
  * A goal in detail: where it stands now, the figures, its course against the line, and
@@ -60,19 +69,36 @@ export function GoalDetailSheet({
   const history = useGoalHistory(open && goal ? goal.id : null);
   const line = useGoalLine(open && goal?.metricKind === 'level' ? goal.id : null);
 
+  const setWaypoints = useSetGoalWaypoints();
+  const [stagesOpen, setStagesOpen] = useState(false);
+
   function save(input: UpdateGoalInput) {
     if (!goal) return;
     const previous = goal;
+    // Own stage targets that no longer lie between the new start and target are removed by
+    // the database: say which, and bring them back with "Rückgängig".
+    const waypoints = lineWaypoints(line.data);
+    const { reset } = keptStageTargets(
+      waypoints,
+      input.startValue,
+      input.startValue,
+      input.targetValue,
+    );
+    const named = frame?.stageTargets ? resetStagesText(reset, frame.stageTargets.stages) : null;
     setEditing(false);
     update.mutate(input, {
       onError: () => {
         showToast('Änderung konnte nicht gespeichert werden.');
       },
     });
-    showToast('Ziel geändert', {
+    showToast(named ? `Ziel geändert · ${named}` : 'Ziel geändert', {
       label: 'Rückgängig',
       onAction: () => {
-        update.mutate(undoGoalUpdate(previous, input, today));
+        update.mutate(undoGoalUpdate(previous, input, today), {
+          onSuccess: () => {
+            if (reset.length > 0) setWaypoints.mutate({ goalId: previous.id, points: waypoints });
+          },
+        });
       },
     });
   }
@@ -80,31 +106,9 @@ export function GoalDetailSheet({
   // Locked, but the frame opens target and minimum for a while (a season's window).
   const adjust =
     !readOnly && frame?.lockedNote && goal?.archivedAt === null ? (frame.adjust ?? null) : null;
-
-  function saveAdjustment(input: UpdateGoalInput) {
-    if (!goal || !adjust) return;
-    const previous = goal;
-    setEditing(false);
-    adjust
-      .save({ goalId: goal.id, minValue: input.minValue, targetValue: input.targetValue })
-      .catch(() => {
-        showToast('Änderung konnte nicht gespeichert werden.');
-      });
-    showToast('Ziel angepasst', {
-      label: 'Rückgängig',
-      onAction: () => {
-        adjust
-          .save({
-            goalId: previous.id,
-            minValue: previous.minValue,
-            targetValue: previous.targetValue ?? input.targetValue,
-          })
-          .catch(() => {
-            showToast('Rückgängig hat nicht geklappt.');
-          });
-      },
-    });
-  }
+  const frameTargets = frame?.stageTargets;
+  const stageTargets =
+    !readOnly && goal && offersStageTargets(goal, frameTargets) ? frameTargets : null;
 
   function end(target: Goal) {
     onOpenChange(false);
@@ -160,7 +164,22 @@ export function GoalDetailSheet({
               />
             )}
           </section>
-          <Rows goal={goal} today={today} frame={frame} />
+          <Rows
+            goal={goal}
+            today={today}
+            frame={frame}
+            extra={
+              stageTargets ? (
+                <StageTargetsRow
+                  goal={goal}
+                  targets={stageTargets}
+                  onOpen={() => {
+                    setStagesOpen(true);
+                  }}
+                />
+              ) : null
+            }
+          />
           {footer}
           {readOnly ? null : adjust ? (
             <div className="flex flex-col gap-2">
@@ -209,14 +228,31 @@ export function GoalDetailSheet({
               Wieder aufnehmen
             </Button>
           )}
-          <GoalEditSheet
-            goal={goal}
-            open={open && editing}
-            onOpenChange={setEditing}
-            onSave={adjust ? saveAdjustment : save}
-            periodFixed={adjust !== null || (frame?.periodFixed ?? false)}
-            {...(adjust ? { title: 'Ziel anpassen', valuesNote: adjust.hint } : {})}
-          />
+          {adjust ? (
+            <GoalAdjustEditor
+              goal={goal}
+              adjust={adjust}
+              stageTargets={frame?.stageTargets ?? null}
+              open={open && editing}
+              onOpenChange={setEditing}
+            />
+          ) : (
+            <GoalEditSheet
+              goal={goal}
+              open={open && editing}
+              onOpenChange={setEditing}
+              onSave={save}
+              periodFixed={frame?.periodFixed ?? false}
+            />
+          )}
+          {stageTargets && (
+            <GoalStageTargetsSheet
+              goal={goal}
+              targets={stageTargets}
+              open={open && stagesOpen}
+              onOpenChange={setStagesOpen}
+            />
+          )}
         </div>
       )}
     </Sheet>
@@ -281,7 +317,18 @@ function currentLabel(goal: Goal, today: string): string {
 }
 
 /** The figures as rows: start, minimum, target, line today, period, visibility. */
-function Rows({ goal, today, frame }: { goal: Goal; today: string; frame: GoalFrame | null }) {
+function Rows({
+  goal,
+  today,
+  frame,
+  extra,
+}: {
+  goal: Goal;
+  today: string;
+  frame: GoalFrame | null;
+  /** A last row (the own stage targets). */
+  extra: ReactNode;
+}) {
   const rows: { label: string; value: string }[] = [];
   if (goal.metricKind === 'level') {
     rows.push({ label: 'Start', value: formatGoalTarget(goal.startValue, goal) });
@@ -324,6 +371,7 @@ function Rows({ goal, today, frame }: { goal: Goal; today: string; frame: GoalFr
         />
         <Row label="Sichtbar für" value={goal.visibility === 'shared' ? 'Gruppe' : 'Nur mich'} />
         {frame && <Row label="Gehört zu" value={frame.name} />}
+        {extra}
       </ul>
       {(summary ?? week) && (
         <p className="px-1 text-footnote text-text-muted">

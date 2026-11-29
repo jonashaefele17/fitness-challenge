@@ -54,6 +54,7 @@ vi.mock('../api/useGoals', () => ({
   useArchiveGoal: () => mutation,
   useDiscardGoal: () => mutation,
   useRestoreGoal: () => mutation,
+  useSetGoalWaypoints: () => mutation,
 }));
 
 describe('GoalsOverview', () => {

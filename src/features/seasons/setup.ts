@@ -4,10 +4,11 @@ import {
   type Goal,
   type GoalFrame,
   type GoalFrameAdjust,
+  type GoalFrameStageTargets,
   type PeriodChoice,
 } from '@/features/goals';
 import { seasonStageText, seasonWindowText, shortDayText } from './format';
-import { seasonStages, seasonStageStarts } from './season';
+import { canEditMySeasonGoals, seasonStages, seasonStageStarts } from './season';
 import type { Season, SeasonGoalLink } from './types';
 
 /**
@@ -130,12 +131,15 @@ export function seasonGoalFrame(
   today?: string,
   /** Saves an adjustment (the season's RPC); with it, an open window opens the goals. */
   save?: GoalFrameAdjust['save'],
+  /** Save own stage targets: in my setup (the goals module) and in my window (the season). */
+  stageSaves?: SeasonStageTargetSaves,
 ): GoalFrame {
   const locked = season.me?.locked ?? false;
   const stageLabel = seasonStageText(season);
   const adjust = save && today ? seasonGoalAdjust(season, today, save) : null;
   return {
     ...(adjust ? { adjust } : {}),
+    ...(today ? { stageTargets: seasonStageTargets(season, today, stageSaves) } : {}),
     tag: 'Saison',
     name: `Saison „${season.name}“`,
     periodFixed: true,
@@ -169,6 +173,59 @@ export function seasonGoalAdjust(
     note: `Im Anpassungsfenster (${seasonWindowText(until, today)}): Ziel und Mindestziel`,
     hint: `Gilt ab Etappe ${String(stage.number)} (ab ${shortDayText(stage.startsOn)}) – die Zeit davor zählt nach den alten Werten.`,
     save,
+  };
+}
+
+/** How own stage targets are saved: in my setup and inside my adjustment window. */
+export interface SeasonStageTargetSaves {
+  setup: NonNullable<GoalFrameStageTargets['save']>;
+  window: NonNullable<GoalFrameStageTargets['save']>;
+}
+
+/**
+ * Own stage targets of my season goals: the season's stages ("Etappe 2 · bis 21.12."); all of
+ * them changeable during my setup, only the current and coming ones inside my adjustment
+ * window, none otherwise (with the reason). Without saves: read only.
+ */
+export function seasonStageTargets(
+  season: Season,
+  today: string,
+  saves?: SeasonStageTargetSaves,
+): GoalFrameStageTargets {
+  const all = seasonStages(season);
+  const stages = all.map((s) => ({
+    name: `Etappe ${String(s.number)}`,
+    label: `Etappe ${String(s.number)} · bis ${shortDayText(s.endsOn)}`,
+    endsOn: s.endsOn,
+  }));
+  if (canEditMySeasonGoals(season)) {
+    return {
+      stages,
+      editableFrom: saves ? (season.me?.startsOn ?? season.startsOn) : null,
+      lockedNote: null,
+      save: saves?.setup ?? null,
+    };
+  }
+  const window = seasonGoalAdjust(season, today, () => Promise.resolve());
+  const current = all.find((s) => today >= s.startsOn && today <= s.endsOn);
+  if (window && current) {
+    return {
+      stages,
+      editableFrom: saves ? current.startsOn : null,
+      lockedNote: null,
+      save: saves?.window ?? null,
+    };
+  }
+  const next = current ? all.find((s) => s.number === current.number + 1) : undefined;
+  return {
+    stages,
+    editableFrom: null,
+    lockedNote: !season.me?.locked
+      ? 'Änderbar, solange du deine Saisonziele einrichtest.'
+      : next
+        ? `Fest bis zum nächsten Anpassungsfenster (ab ${shortDayText(next.startsOn)}).`
+        : 'Fest bis zum Saisonende.',
+    save: null,
   };
 }
 

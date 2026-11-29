@@ -7,6 +7,7 @@ import {
   nextMonday,
   seasonGoalAdjust,
   seasonGoalFrame,
+  seasonStageTargets,
   setupDaysLeftText,
   setupSteps,
   validateSeasonDraft,
@@ -149,6 +150,51 @@ describe('seasonGoalAdjust', () => {
     const free = { ...inWindow, me: { ...inWindow.me, locked: false } } as Season;
     expect(seasonGoalAdjust(free, '2027-01-05', save)).toBeNull();
     expect(seasonGoalFrame(inWindow, '2027-01-05')).not.toHaveProperty('adjust');
+  });
+});
+
+describe('seasonStageTargets', () => {
+  const saves = { setup: () => Promise.resolve(), window: () => Promise.resolve() };
+  const running = {
+    ...season,
+    phase: 'running',
+    stageNumber: 2,
+    stageEndsOn: '2027-01-31',
+    me: { ...season.me, locked: true, windowOpenUntil: null },
+  } as Season;
+
+  it('lists the stages; in my setup all of them can change (through the setup save)', () => {
+    const targets = seasonStageTargets(season, '2026-12-02', saves);
+    expect(targets.stages).toEqual([
+      { name: 'Etappe 1', label: 'Etappe 1 · bis 3.1.', endsOn: '2027-01-03' },
+      { name: 'Etappe 2', label: 'Etappe 2 · bis 31.1.', endsOn: '2027-01-31' },
+    ]);
+    expect(targets.editableFrom).toBe('2026-12-07');
+    expect(targets.save).toBe(saves.setup);
+    expect(seasonStageTargets(season, '2026-12-02').save).toBeNull();
+  });
+
+  it('in my window from the current stage on (through the window save)', () => {
+    const inWindow = { ...running, me: { ...running.me, windowOpenUntil: '2027-01-06' } };
+    const targets = seasonStageTargets(inWindow as Season, '2027-01-05', saves);
+    expect(targets.editableFrom).toBe('2027-01-04');
+    expect(targets.save).toBe(saves.window);
+  });
+
+  it('otherwise read only, with when it opens again', () => {
+    const stage1 = { ...running, stageNumber: 1, stageEndsOn: '2027-01-03' } as Season;
+    expect(seasonStageTargets(stage1, '2026-12-20', saves)).toMatchObject({
+      editableFrom: null,
+      save: null,
+      lockedNote: 'Fest bis zum nächsten Anpassungsfenster (ab 4.1.).',
+    });
+    expect(seasonStageTargets(running, '2027-01-20', saves).lockedNote).toBe(
+      'Fest bis zum Saisonende.',
+    );
+  });
+
+  it('is part of the frame when a day is given', () => {
+    expect(seasonGoalFrame(season, '2026-12-02').stageTargets?.stages).toHaveLength(2);
   });
 });
 

@@ -10,6 +10,7 @@ import { supabase } from '@/shared/lib/supabase';
 import type { Database } from '@/shared/types/database';
 import { timeZone, todayKey } from '../dates';
 import { applyGoalUpdate, draftGoal } from '../goal';
+import { applyWaypoints } from '../stageTargets';
 import type {
   CreateGoalInput,
   Goal,
@@ -27,6 +28,7 @@ import type {
   GoalStatus,
   GoalUnit,
   GoalVisibility,
+  GoalWaypoint,
   UpdateGoalInput,
 } from '../types';
 import { goalKeys } from './keys';
@@ -422,6 +424,56 @@ export function useUpdateGoal() {
       cache.rollback(snapshots);
     },
     onSettled: cache.refresh,
+  });
+}
+
+/**
+ * Optimistic changes to one of my goals' line (goal_line cache, read by the detail's chart
+ * and the stage line); returns the snapshot to roll back to.
+ */
+export function useGoalLineCache() {
+  const queryClient = useQueryClient();
+  const userId = useUserId();
+  return {
+    async change(goalId: string, change: (line: GoalLinePoint[]) => GoalLinePoint[]) {
+      const key = goalKeys.line(userId, goalId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const before = queryClient.getQueryData<GoalLinePoint[]>(key);
+      if (before) queryClient.setQueryData<GoalLinePoint[]>(key, change(before));
+      return { key, before };
+    },
+    rollback(snapshot: { key: QueryKey; before: GoalLinePoint[] | undefined } | undefined) {
+      if (snapshot) queryClient.setQueryData(snapshot.key, snapshot.before);
+    },
+    /** The line as cached (undefined: not loaded). */
+    read: (goalId: string) =>
+      queryClient.getQueryData<GoalLinePoint[]>(goalKeys.line(userId, goalId)),
+    /** Expected values and the line are computed: refetch everything of the module. */
+    refresh: () => queryClient.invalidateQueries({ queryKey: goalKeys.all(userId) }),
+  };
+}
+
+/**
+ * Replace all waypoints (own stage targets) of one of my level goals while it is editable
+ * (set_goal_waypoints; [] = the straight line again). Shows at once. Undo: the previous
+ * waypoints again.
+ */
+export function useSetGoalWaypoints() {
+  const line = useGoalLineCache();
+  return useMutation({
+    mutationFn: async ({ goalId, points }: { goalId: string; points: GoalWaypoint[] }) => {
+      const { error } = await supabase.rpc('set_goal_waypoints', {
+        p_goal_id: goalId,
+        p_points: points.map((p) => ({ on_date: p.onDate, value: p.value })),
+      });
+      if (error) throw error;
+    },
+    onMutate: ({ goalId, points }) =>
+      line.change(goalId, (current) => applyWaypoints(current, points, '')),
+    onError: (_error, _input, snapshot) => {
+      line.rollback(snapshot);
+    },
+    onSettled: line.refresh,
   });
 }
 

@@ -11,13 +11,18 @@ export {
   useGoals,
   useGoalsOfPerson,
   useGoalStartSuggestion,
+  useGoalLineCache,
   useRestoreGoal,
+  useSetGoalWaypoints,
   useUpdateGoal,
   type GoalDraftDisplay,
 } from './api/useGoals';
+export { applyWaypoints, keptStageTargets } from './stageTargets';
 export {
   applyGoalUpdate,
   draftGoal,
+  lineKnots,
+  lineValueAt,
   lowerIsBetter,
   noReference,
   targetLine,
@@ -60,6 +65,7 @@ export { GoalsOverview } from './components/GoalsOverview';
 export { GoalCreateFlow } from './components/GoalCreateFlow';
 export { GoalDetailSheet } from './components/GoalDetailSheet';
 export { GoalEditSheet } from './components/GoalEditSheet';
+export { GoalAdjustEditor } from './components/GoalAdjustEditor';
 export {
   FlowStepHeader,
   GoalProgressBar,

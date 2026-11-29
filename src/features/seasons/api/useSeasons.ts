@@ -8,13 +8,20 @@ import {
 } from '@tanstack/react-query';
 import { useUserId } from '@/features/auth';
 import {
+  applyWaypoints,
   goalKeys,
   goalListOptions,
   goalTodayKey,
+  keptStageTargets,
+  lineKnots,
+  lineValueAt,
+  useGoalLineCache,
+  useSetGoalWaypoints,
   type Goal,
   type GoalFrame,
   type GoalStatus,
   type GoalUnit,
+  type GoalWaypoint,
 } from '@/features/goals';
 import { useActiveGroup, useGroupMembers } from '@/features/groups';
 import type { HabitCondition, HabitDefinition, HabitOption } from '@/features/habits';
@@ -27,6 +34,7 @@ import {
   draftSeason,
   seasonGoalsByPerson,
   seasonPhase,
+  seasonStages,
 } from '../season';
 import { seasonGoalFrame } from '../setup';
 import type {
@@ -927,6 +935,7 @@ export function useOpenSeasonHabitEdit() {
 export function useAdjustSeasonGoal() {
   const queryClient = useQueryClient();
   const cache = useSeasonCache();
+  const line = useGoalLineCache();
   return useMutation({
     mutationFn: async (input: AdjustSeasonGoalInput) => {
       const { error } = await supabase.rpc('adjust_season_goal', {
@@ -934,14 +943,17 @@ export function useAdjustSeasonGoal() {
         // null allowed (the generated types do not know)
         p_min_value: input.minValue as number,
         p_target_value: input.targetValue,
+        p_keep_waypoints: input.keepStageTargets ?? false,
       });
       if (error) throw error;
     },
-    onMutate: async (input): Promise<Snapshot> => {
+    onMutate: async (input) => {
       const key = goalKeys.lists(cache.userId);
       await queryClient.cancelQueries({ queryKey: key });
       const snapshots = queryClient.getQueriesData<Goal[]>({ queryKey: key });
+      let goal: Goal | undefined;
       for (const [k, list] of snapshots) {
+        goal ??= list?.find((g) => g.id === input.goalId);
         if (list) {
           queryClient.setQueryData<Goal[]>(
             k,
@@ -953,25 +965,102 @@ export function useAdjustSeasonGoal() {
           );
         }
       }
-      return snapshots;
+      // The line: own targets of coming stages that do not stay become automatic.
+      const from = input.stageStartsOn;
+      const current = line.read(input.goalId);
+      const lineSnapshot =
+        from && goal && current && goal.targetValue !== input.targetValue
+          ? await line.change(input.goalId, (knots) => {
+              const coming = knots.flatMap((k) =>
+                k.waypoint && k.value !== null && k.onDate >= from
+                  ? [{ onDate: k.onDate, value: k.value }]
+                  : [],
+              );
+              const kept = input.keepStageTargets
+                ? keptStageTargets(
+                    coming,
+                    lineValueAt(lineKnots(goal, knots) ?? [], from),
+                    goal.startValue,
+                    input.targetValue,
+                  ).kept
+                : [];
+              return applyWaypoints(knots, kept, from);
+            })
+          : undefined;
+      return { snapshots, lineSnapshot };
     },
-    onError: (_error, _input, snapshots) => {
-      cache.rollback(snapshots);
+    onError: (_error, _input, context) => {
+      cache.rollback(context?.snapshots);
+      line.rollback(context?.lineSnapshot);
     },
     onSettled: cache.refresh,
   });
 }
 
 /**
- * How my season goals are marked (seasonGoalFrame), with the adjustment saved through the
- * season while my window is open. null season: null.
+ * Inside my adjustment window: replace the own stage targets of one of my locked level season
+ * goals from the current stage's start on (earlier ones stay; the database pins the line at
+ * the end of the stage before). Shows at once; posts the "angepasst" card once per goal and
+ * stage like a target change. Undo: the previous own targets again.
+ */
+export function useAdjustSeasonGoalWaypoints() {
+  const cache = useSeasonCache();
+  const line = useGoalLineCache();
+  return useMutation({
+    mutationFn: async ({
+      goalId,
+      points,
+    }: {
+      goalId: string;
+      points: GoalWaypoint[];
+      from: string;
+    }) => {
+      const { error } = await supabase.rpc('adjust_season_goal_waypoints', {
+        p_goal_id: goalId,
+        p_points: points.map((p) => ({ on_date: p.onDate, value: p.value })),
+      });
+      if (error) throw error;
+    },
+    onMutate: ({ goalId, points, from }) =>
+      line.change(goalId, (knots) => applyWaypoints(knots, points, from)),
+    onError: (_error, _input, snapshot) => {
+      line.rollback(snapshot);
+    },
+    onSettled: async () => {
+      await Promise.all([cache.refresh(), line.refresh()]);
+    },
+  });
+}
+
+/**
+ * How my season goals are marked (seasonGoalFrame), with the adjustment and own stage
+ * targets saved through the season while my window is open (through the goals module during
+ * my setup). null season: null.
  */
 export function useSeasonGoalFrame(season: Season | null): GoalFrame | null {
   const adjust = useAdjustSeasonGoal();
+  const setupTargets = useSetGoalWaypoints();
+  const windowTargets = useAdjustSeasonGoalWaypoints();
   if (!season) return null;
-  return seasonGoalFrame(season, goalTodayKey(), async (input) => {
-    await adjust.mutateAsync(input);
-  });
+  const today = goalTodayKey();
+  const stageStartsOn = seasonStages(season).find(
+    (s) => today >= s.startsOn && today <= s.endsOn,
+  )?.startsOn;
+  return seasonGoalFrame(
+    season,
+    today,
+    async (input) => {
+      await adjust.mutateAsync({ ...input, ...(stageStartsOn ? { stageStartsOn } : {}) });
+    },
+    {
+      setup: async (goalId, points) => {
+        await setupTargets.mutateAsync({ goalId, points });
+      },
+      window: async (goalId, points) => {
+        await windowTargets.mutateAsync({ goalId, points, from: stageStartsOn ?? today });
+      },
+    },
+  );
 }
 
 /** Refetch the season data after a habit changed elsewhere (its rule shows in the season). */

@@ -223,6 +223,10 @@ export interface AdjustSeasonGoalInput {
   goalId: string;
   minValue: number | null;
   targetValue: number;
+  /** Own targets of coming stages: keep those that still fit (true) or split anew (default). */
+  keepStageTargets?: boolean;
+  /** The current stage's first day (for showing the line at once). */
+  stageStartsOn?: string;
 }
 
 /** What useCreateSeason takes. */

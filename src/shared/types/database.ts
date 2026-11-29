@@ -3177,7 +3177,16 @@ export type Database = {
         Returns: undefined;
       };
       adjust_season_goal: {
-        Args: { p_goal_id: string; p_min_value: number; p_target_value: number };
+        Args: {
+          p_goal_id: string;
+          p_keep_waypoints?: boolean;
+          p_min_value: number;
+          p_target_value: number;
+        };
+        Returns: string[];
+      };
+      adjust_season_goal_waypoints: {
+        Args: { p_goal_id: string; p_points: Json };
         Returns: undefined;
       };
       adopt_habit: {

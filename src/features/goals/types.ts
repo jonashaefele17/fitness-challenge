@@ -215,6 +215,45 @@ export interface GoalFrame {
    * adjustment window). The frame saves in its own way; null / left out: not open.
    */
   adjust?: GoalFrameAdjust | null;
+  /**
+   * Level goals: the frame's stages, on whose last days the goal's line may get own values
+   * (8e-3: own stage targets of a season goal). null / left out: none offered.
+   */
+  stageTargets?: GoalFrameStageTargets | null;
+}
+
+/** An own value of a level goal's line on a day (a waypoint of goal_line). */
+export interface GoalWaypoint {
+  onDate: string;
+  value: number;
+}
+
+/** A stage of a frame that can carry an own target on its last day. */
+export interface GoalFrameStageEnd {
+  /** For naming it in a sentence: "Etappe 2". */
+  name: string;
+  /** In the list: "Etappe 2 · bis 21.12.". */
+  label: string;
+  endsOn: string;
+}
+
+/**
+ * Own targets on a frame's stage ends: the line runs straight between them (automatic
+ * where there is none). The goals module lists the stages ending inside the goal's period;
+ * the one ending with the goal carries the target itself.
+ */
+export interface GoalFrameStageTargets {
+  /** The frame's stages in order. */
+  stages: readonly GoalFrameStageEnd[];
+  /** Stages ending on or after this day can be changed now; null: read only. */
+  editableFrom: string | null;
+  /** Read only: one line why (and until when). */
+  lockedNote: string | null;
+  /**
+   * Replaces the goal's own targets dated from editableFrom on with these (optimistic;
+   * rejects when it failed). null: read only.
+   */
+  save: ((goalId: string, points: GoalWaypoint[]) => Promise<void>) | null;
 }
 
 /** What a frame lets me change while a locked goal is open for an adjustment. */
@@ -232,6 +271,11 @@ export interface GoalAdjustInput {
   goalId: string;
   minValue: number | null;
   targetValue: number;
+  /**
+   * With own stage targets of coming stages: keep those that still lie between the line's
+   * value at the stage's start and the new target (true) or split anew (false, default).
+   */
+  keepStageTargets?: boolean;
 }
 
 /** A stage of a frame: its words ("Etappe 2 von 6 · bis 24.12.") and its last day. */

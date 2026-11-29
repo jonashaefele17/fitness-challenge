@@ -422,7 +422,7 @@ select is(
 
 select ok(
   not has_function_privilege('authenticated', 'private.season_window(uuid, date)', 'execute')
-  and not has_function_privilege('anon', 'public.adjust_season_goal(uuid, numeric, numeric)', 'execute')
+  and not has_function_privilege('anon', 'public.adjust_season_goal(uuid, numeric, numeric, boolean)', 'execute')
   and not has_function_privilege('anon', 'public.season_goal_adjustments(uuid)', 'execute'),
   'the helpers are internal; anon calls nothing');
 

@@ -35,6 +35,7 @@ import {
   useLinkSeasonGoal,
   useLinkSeasonHabit,
   useRefreshSeasons,
+  useSeasonGoalFrame,
   useSeasonGoalLinks,
   useSeasonHabits,
   useSeasonParticipants,
@@ -56,7 +57,6 @@ import { canEditMySeasonGoals, canMarkReady, readyLocks } from '../season';
 import {
   linkableGoals,
   myGoalIds,
-  seasonGoalFrame,
   seasonStarted,
   readSetupStep as readStep,
   setupDaysLeftText,
@@ -512,6 +512,8 @@ function ExtraStep({
   editable: boolean;
 }) {
   const mine = useMySeasonGoals(season);
+  // Own stage targets of my season goals are saved through it (in the setup: the goals module).
+  const frame = useSeasonGoalFrame(season);
   const extra = mine.linked.filter((g) => g.metric !== TRAININGS);
   const offered = mine.metrics.filter((m) => m.key !== TRAININGS && m.offered);
   const linkable = linkableGoals(mine.goals, mine.ids);
@@ -624,7 +626,7 @@ function ExtraStep({
         goal={shown}
         open={detailOpen}
         onOpenChange={setDetailOpen}
-        frame={seasonGoalFrame(season)}
+        frame={frame}
         footer={
           shown && editable ? (
             <Button

@@ -4,16 +4,14 @@ import {
   formatGoalTarget,
   goalTitle,
   goalTodayKey,
-  GoalEditSheet,
+  GoalAdjustEditor,
   useGoals,
   type Goal,
-  type UpdateGoalInput,
 } from '@/features/goals';
-import { showToast } from '@/shared/lib';
 import { ChevronRightIcon, Sheet } from '@/shared/ui';
-import { useAdjustSeasonGoal, useSeasonGoalLinks, useSeasonHabits } from '../api/useSeasons';
-import { seasonErrorText, seasonHabitRuleText, seasonWindowText } from '../format';
-import { myGoalIds, seasonGoalAdjust } from '../setup';
+import { useSeasonGoalFrame, useSeasonGoalLinks, useSeasonHabits } from '../api/useSeasons';
+import { seasonHabitRuleText, seasonWindowText } from '../format';
+import { myGoalIds } from '../setup';
 import type { Season } from '../types';
 
 /**
@@ -37,7 +35,7 @@ export function SeasonAdjustSheet({
   const userId = useUserId();
   const [today] = useState(goalTodayKey);
   // Lives outside the content so "Rückgängig" works after closing.
-  const adjust = useAdjustSeasonGoal();
+  const goalFrame = useSeasonGoalFrame(season);
   const goals = useGoals().data ?? [];
   const links = useSeasonGoalLinks(open ? season.id : null).data ?? [];
   const habits = (useSeasonHabits(open ? season.id : null).data ?? []).filter(
@@ -48,32 +46,7 @@ export function SeasonAdjustSheet({
   const [editing, setEditing] = useState<Goal | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   const until = season.me?.windowOpenUntil ?? null;
-  const frame = seasonGoalAdjust(season, today, async (input) => {
-    await adjust.mutateAsync(input);
-  });
-
-  function save(goal: Goal, input: UpdateGoalInput) {
-    if (!frame) return;
-    setEditOpen(false);
-    const refused = (fallback: string) => (error: unknown) => {
-      showToast(seasonErrorText(error) ?? fallback);
-    };
-    frame
-      .save({ goalId: goal.id, minValue: input.minValue, targetValue: input.targetValue })
-      .catch(refused('Änderung konnte nicht gespeichert werden.'));
-    showToast('Ziel angepasst', {
-      label: 'Rückgängig',
-      onAction: () => {
-        frame
-          .save({
-            goalId: goal.id,
-            minValue: goal.minValue,
-            targetValue: goal.targetValue ?? input.targetValue,
-          })
-          .catch(refused('Konnte nicht rückgängig gemacht werden.'));
-      },
-    });
-  }
+  const frame = goalFrame?.adjust ?? null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Ziele anpassen">
@@ -133,16 +106,12 @@ export function SeasonAdjustSheet({
         </p>
       </div>
       {editing && frame && (
-        <GoalEditSheet
+        <GoalAdjustEditor
           goal={editing}
+          adjust={frame}
+          stageTargets={goalFrame?.stageTargets ?? null}
           open={open && editOpen}
           onOpenChange={setEditOpen}
-          onSave={(input) => {
-            save(editing, input);
-          }}
-          periodFixed
-          title="Ziel anpassen"
-          valuesNote={frame.hint}
         />
       )}
     </Sheet>

@@ -5,7 +5,7 @@ import {
   useMotionValueEvent,
   useReducedMotion,
 } from 'motion/react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn, hapticTick } from '@/shared/lib';
 
 /** Height of one value row in px (the wheel's step distance). */
@@ -80,6 +80,40 @@ export function NumberWheel({
   const indexAt = (offset: number) => Math.round(-offset / ITEM_PX);
   const clampIndex = (index: number) => Math.min(maxIndex, Math.max(minIndex, index));
   const [lastIndex, setLastIndex] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // The draft that was last reported, so the same text is not reported twice.
+  const committedDraft = useRef<string | null>(null);
+
+  function commitDraft() {
+    if (committedDraft.current === draft) return;
+    committedDraft.current = draft;
+    const parsed = parse(draft);
+    if (Number.isFinite(parsed) && parsed >= 0) {
+      onChange(Math.min(max ?? parsed, Math.max(min ?? parsed, parsed)));
+    }
+  }
+
+  // iOS does not blur a text field when a button is tapped, so "Speichern" pressed with the
+  // keyboard still open would run before the typed number was reported. A touch anywhere
+  // outside the field reports it right away (pointerdown comes before the button's click);
+  // the field closes on the click, when the tap's target is already decided.
+  useEffect(() => {
+    if (!editing) return;
+    const outside = (event: Event) =>
+      !(event.target instanceof Node && inputRef.current?.contains(event.target));
+    const onPointerDown = (event: PointerEvent) => {
+      if (outside(event)) commitDraft();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (outside(event)) setEditing(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('click', onClick, true);
+    };
+  });
 
   useMotionValueEvent(y, 'change', (latest) => {
     const index = indexAt(latest);
@@ -129,6 +163,7 @@ export function NumberWheel({
   if (editing) {
     return (
       <input
+        ref={inputRef}
         autoFocus
         aria-label={label}
         inputMode="decimal"
@@ -137,10 +172,7 @@ export function NumberWheel({
           setDraft(event.target.value);
         }}
         onBlur={() => {
-          const parsed = parse(draft);
-          if (Number.isFinite(parsed) && parsed >= 0) {
-            onChange(Math.min(max ?? parsed, Math.max(min ?? parsed, parsed)));
-          }
+          commitDraft();
           setEditing(false);
         }}
         onKeyDown={(event) => {
@@ -183,6 +215,7 @@ export function NumberWheel({
         onTap={() => {
           if (spinning) return;
           setDraft(value === null ? '' : format(value));
+          committedDraft.current = null;
           setEditing(true);
         }}
       >

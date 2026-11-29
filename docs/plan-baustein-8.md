@@ -319,6 +319,7 @@ Umfang: 8e-1 mittel bis groß (die Ziellinie ist der Kern), 8e-2 mittel, 8e-3 kl
 - **Startfenster:** Die ersten 3 Tage der Saison bleiben offen wie das Setup (Ziele samt Startwert, Habits, „Bereit“ zurücknehmen). Fest ab Tag 4. Migration `20261210100100_season_start_window.sql` (ersetzt `private.season_member_locked`; der Start-Push nennt den letzten offenen Tag). In der App: Hinweis im Saison-Block und im Setup, Sperrtext nennt den Tag, ab dem es fest ist.
 - **Kraftziel ohne Training:** `goal_reference_options` bietet den ganzen Übungskatalog an (trainierte zuerst), mit Suchfeld. Migration `20261210100000_goal_options_all_exercises.sql`.
 - **Zahlenrad:** Eine getippte Zahl wird übernommen, auch wenn man mit offener Tastatur auf einen Knopf tippt (iOS nimmt dem Feld dabei den Fokus nicht).
+- **Ziel endgültig löschen (30.11.2026, Branch `feat/delete-goal`):** Ein beendetes eigenes Ziel hat im Detail „Endgültig löschen“ mit Rückfrage. Migration `20261211100000_delete_goal.sql` (`delete_goal`, läuft über `private.can_edit_goal`; festgeschriebene Saisonziele bleiben geschützt).
 - Zu testen: Kraftziel für eine nie trainierte Übung anlegen · am Starttag Startwert eines Saisonziels ändern · am Rad tippen und direkt speichern.
 
 ## Nicht in diesem Baustein

@@ -16,7 +16,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(118);
+select plan(119);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -381,6 +381,9 @@ select throws_ok(
 select throws_ok(
   $$select public.discard_goal('90000000-0000-4000-8000-000000000001')$$,
   '42501', 'season_goal_locked', 'nor discard it');
+select throws_ok(
+  $$select public.delete_goal('90000000-0000-4000-8000-000000000001')$$,
+  '42501', 'season_goal_locked', 'nor delete it');
 select throws_ok(
   $$select public.unlink_season_goal('5e000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000001')$$,
   '22023', 'season_goals_locked', 'nor take it out of the season');

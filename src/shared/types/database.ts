@@ -3323,6 +3323,7 @@ export type Database = {
         };
         Returns: string;
       };
+      delete_goal: { Args: { p_goal_id: string }; Returns: undefined };
       discard_goal: { Args: { p_goal_id: string }; Returns: undefined };
       exercise_overview: {
         Args: Record<PropertyKey, never>;

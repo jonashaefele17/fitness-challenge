@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(49);
+select plan(51);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -330,9 +330,20 @@ select results_eq(
   'habit: the quota of the last 4 weeks');
 select results_eq(
   $$select exercise_id, device_id, label, unit, needs_reps
-      from public.goal_reference_options('exercise_best')$$,
+      from public.goal_reference_options('exercise_best')
+     where last_used_on is not null$$,
   $$values ('e0000000-0000-4000-8000-000000000001'::uuid, null::uuid, 'Test-Bank'::text, 'kg'::text, true)$$,
   'exercises I have done');
+select is(
+  (select count(*) from public.goal_reference_options('exercise_best')
+    where last_used_on is null and device_id is null),
+  (select count(*) from public.exercises
+    where merged_into is null and id <> 'e0000000-0000-4000-8000-000000000001'),
+  'exercises I have not done yet follow, once each for all devices');
+select is(
+  (select last_used_on is not null from public.goal_reference_options('exercise_best') limit 1),
+  true,
+  'the trained exercises come first');
 select results_eq(
   $$select label from public.goal_reference_options('habit_rate')$$,
   $$values ('Kein Alkohol'::text)$$,

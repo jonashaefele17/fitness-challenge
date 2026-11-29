@@ -108,7 +108,7 @@ Reihenfolge für jede Änderung: Branch → Staging testen → Merge nach `main`
    `LIVE_DB_URL` gibt es schon als Repo-Secret (für die Backups).
 
 6. **Supabase Live – Anmeldung:** Authentication → URL Configuration: Site URL `https://jonashaefele17.github.io/fitness/`, bei Redirect URLs `https://jonashaefele17.github.io/fitness/**` eintragen. Authentication → Sign In / Providers → Email deaktivieren; Google ist schon aktiv.
-7. **Google Cloud:** Im OAuth-Client `supabase` muss unter „Autorisierte Weiterleitungs-URIs“ `https://wslctqiuwyqzgsbwvjmy.supabase.co/auth/v1/callback` stehen. Alle, die mitmachen, unter Zielgruppe → „Add users“ eintragen (Testmodus).
+7. **Google Cloud:** Im OAuth-Client `supabase` muss unter „Autorisierte Weiterleitungs-URIs“ `https://wslctqiuwyqzgsbwvjmy.supabase.co/auth/v1/callback` stehen. Veröffentlichen geht erst mit öffentlicher Startseite und Datenschutzerklärung; der Testmodus reicht bisher.
 8. **Erstes Ausrollen:** „Deploy live“ starten. Danach im Repository `fitness` → Settings → Pages prüfen: Source „Deploy from a branch“, Branch `gh-pages`, Ordner `/ (root)`.
 9. **Katalog-Bilder** einmal hochladen (PowerShell, im Projektordner; den Service-Role-Key aus Supabase → Settings → API Keys nur ins Terminal, nie in eine Datei):
    ```
@@ -131,7 +131,7 @@ Updates kommen automatisch: Nach einem Deployment die App einmal schließen und 
 
 Solange es keine Admin-Oberfläche gibt:
 
-1. **Google:** Google Cloud → Google Auth Platform → Zielgruppe → „Add users“ → Google-Konto der Person eintragen (nötig, solange die App im Testmodus ist).
+1. **Google (nur falls nötig):** Bisher konnten sich auch nicht eingetragene Konten anmelden (Stand 29.11.2026). Sieht jemand „Zugriff blockiert“: Google Cloud → Google Auth Platform → Zielgruppe → „Add users“ → Google-Konto der Person eintragen.
 2. **Code erzeugen:**
    ```
    npm run invite -- new --label "Max"

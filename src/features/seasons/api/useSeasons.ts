@@ -29,6 +29,7 @@ import { supabase } from '@/shared/lib/supabase';
 import type { Database, Json } from '@/shared/types/database';
 import {
   applyReady,
+  inStartWindow,
   applySeasonUpdate,
   currentSeason,
   draftSeason,
@@ -778,8 +779,8 @@ export function useUnlinkSeasonGoal() {
 }
 
 /**
- * Mark me ready (needs a goal for every required metric) or not ready again (only before
- * the start). Once the season runs (catching up) and for a late entrant, ready locks the
+ * Mark me ready (needs a goal for every required metric) or not ready again (until the
+ * start window is over). After it (catching up) and for a late entrant, ready locks the
  * goals at once. Undo: the opposite call (before locking).
  */
 export function useSetSeasonReady() {
@@ -794,13 +795,15 @@ export function useSetSeasonReady() {
     },
     onMutate: async ({ seasonId, ready }) => {
       const now = new Date().toISOString();
-      let running = false;
+      const today = goalTodayKey();
+      // Whether "Bereit" locks at once for someone who did not enter late.
+      let locksNow = false;
       return [
         ...(await cache.changeLists((list) =>
           list.map((s) => {
             if (s.id !== seasonId) return s;
-            running = s.phase === 'running';
-            return applyReady(s, ready, now);
+            locksNow = s.phase === 'running' && !inStartWindow(s, today);
+            return applyReady(s, ready, now, today);
           }),
         )),
         ...(await cache.change<SeasonParticipant[]>(
@@ -811,7 +814,7 @@ export function useSetSeasonReady() {
                 ? {
                     ...p,
                     readyAt: ready ? (p.readyAt ?? now) : null,
-                    locked: p.locked || (ready && (p.lateEntry || running)),
+                    locked: p.locked || (ready && (p.lateEntry || locksNow)),
                   }
                 : p,
             ),

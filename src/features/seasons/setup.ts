@@ -8,7 +8,7 @@ import {
   type PeriodChoice,
 } from '@/features/goals';
 import { seasonStageText, seasonWindowText, shortDayText } from './format';
-import { canEditMySeasonGoals, seasonStages, seasonStageStarts } from './season';
+import { canEditMySeasonGoals, seasonStages, seasonStageStarts, startWindowUntil } from './season';
 import type { Season, SeasonGoalLink } from './types';
 
 /**
@@ -146,7 +146,7 @@ export function seasonGoalFrame(
     lockedNote: locked
       ? season.me?.lateEntry || readyAfterStart(season)
         ? 'Seit du bereit bist fest. Änderungen nur durch den Admin.'
-        : 'Seit dem Saisonstart fest. Änderungen nur durch den Admin.'
+        : `Seit dem ${shortDayText(addGoalDays(startWindowUntil(season), 1))} fest. Änderungen nur durch den Admin.`
       : null,
     stage:
       stageLabel !== null && season.stageEndsOn !== null
@@ -229,14 +229,14 @@ export function seasonStageTargets(
   };
 }
 
-/** Whether I tapped "Bereit" after the start day (catching up). */
+/** Whether I tapped "Bereit" after the start window (catching up). */
 function readyAfterStart(season: Season): boolean {
   const readyAt = season.me?.readyAt;
   if (!readyAt) return false;
   const d = new Date(readyAt);
   const pad = (n: number) => String(n).padStart(2, '0');
   const day = `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return day > season.startsOn;
+  return day > startWindowUntil(season);
 }
 
 /** My linked goal ids of a season. */

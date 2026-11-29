@@ -110,15 +110,23 @@ describe('seasonGoalFrame', () => {
     });
     const locked = { ...season, me: { ...season.me, locked: true } } as Season;
     expect(seasonGoalFrame(locked).lockedNote).toBe(
-      'Seit dem Saisonstart fest. Änderungen nur durch den Admin.',
+      // The day after the start window (the first 3 days).
+      'Seit dem 10.12. fest. Änderungen nur durch den Admin.',
     );
     const late = { ...season, me: { ...season.me, locked: true, lateEntry: true } } as Season;
     expect(seasonGoalFrame(late).lockedNote).toMatch(/bereit/);
-    // Caught up: ready (noon, any time zone) two days after the start.
-    const caughtUp = {
+    // Ready inside the start window: locked with everyone else.
+    const inWindow = {
       ...season,
       startsOn: '2026-12-07',
       me: { ...season.me, locked: true, readyAt: '2026-12-09T12:00:00Z' },
+    } as Season;
+    expect(seasonGoalFrame(inWindow).lockedNote).toMatch(/Seit dem 10\.12\./);
+    // Caught up: ready (noon, any time zone) after the start window.
+    const caughtUp = {
+      ...season,
+      startsOn: '2026-12-07',
+      me: { ...season.me, locked: true, readyAt: '2026-12-11T12:00:00Z' },
     } as Season;
     expect(seasonGoalFrame(caughtUp).lockedNote).toMatch(/bereit/);
   });

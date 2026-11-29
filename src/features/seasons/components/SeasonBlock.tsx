@@ -15,7 +15,13 @@ import {
   seasonWeekText,
   seasonWindowText,
 } from '../format';
-import { canEditMySeasonGoals, catchingUp, setupPending } from '../season';
+import {
+  canEditMySeasonGoals,
+  catchingUp,
+  inStartWindow,
+  setupPending,
+  startWindowUntil,
+} from '../season';
 import { setupStarted } from '../setup';
 import type { Season } from '../types';
 import { SeasonAdjustSheet } from './SeasonAdjustSheet';
@@ -293,6 +299,12 @@ function MyState({
             <CheckIcon aria-hidden className="shrink-0 text-accent" />
             <span className="text-text">Du bist bereit</span>
           </p>
+          {inStartWindow(season, today) && (
+            <p className="text-footnote text-text-muted">
+              Bis {formatGoalDay(startWindowUntil(season), today)} kannst du deine Ziele noch
+              ändern, auch den Startwert.
+            </p>
+          )}
           <Button variant="tinted" className="shrink-0" onClick={onSetup}>
             Ändern
           </Button>

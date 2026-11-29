@@ -61,6 +61,8 @@ Für den Pilot nicht nötig; festgehalten am 23.11.2026 beim Echtzeit-Umbau des 
 
 ## Training
 
+- [ ] Eigene Seite „Studio einrichten“: ein Studio in Ruhe durchgehen (alle Geräte, Gewichtsschritte, Bilder), statt Geräte nur nebenbei beim Trainingsstart anzulegen. (Jonas, 29.11.2026, beim Anlegen von FitX auf Live)
+- [ ] Einladen direkt in der App (Admin erzeugt den Code dort) statt über Skript und SQL-Editor – gehört in den Admin-Baustein.
 - [ ] „…“-Menü im Training: Nach einer Aktion (Verlauf, Gerät wählen, Notiz …) zurück ins Menü statt ins Training? Vorerst bleibt es wie bei iOS-Aktionsmenüs (Menü schließt sich).
 
 - [ ] Muskelgruppen-Wochenübersicht („Sätze pro Muskelgruppe diese Woche“) unter Ich → Training bzw. im Wochenrückblick
@@ -95,6 +97,9 @@ Für den Pilot nicht nötig; festgehalten am 23.11.2026 beim Echtzeit-Umbau des 
 - [ ] Punkte in der Gewichtskurve je Waage unterscheidbar, damit Sprünge beim Ortswechsel erklärbar sind.
 
 ## Saisons
+
+- [ ] Start-Zwischenstand: geführter Ablauf am ersten Tag der Saison (Waage, Maße, Fotos in einem Durchgang); die Startwerte der Gewichts- und Maß-Ziele kommen fest aus dieser Messung statt aus einer Eingabe. Bis dahin: am ersten Tag messen und den Startwert im Startfenster (die ersten 3 Tage) selbst anpassen. (Jonas, 29.11.2026)
+- [ ] Zwischenstand-Rhythmus: Tag des ersten Zwischenstands wählbar bzw. von der Saison vorgegeben (heute: sofort fällig, sobald der Rhythmus eingeschaltet wird).
 
 ### Saison-Rückblick (mit dem Saisons-Baustein bauen, berechnet als `season_recap`)
 

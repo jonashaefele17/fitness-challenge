@@ -136,7 +136,8 @@ function PersonRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-subhead font-semibold">{member.displayName}</span>
-        <span className="truncate text-footnote text-text-muted">{text}</span>
+        {/* Wraps: a proposed day and time must stay readable next to "Übernehmen". */}
+        <span className="text-footnote text-text-muted">{text}</span>
       </span>
       {children}
     </li>

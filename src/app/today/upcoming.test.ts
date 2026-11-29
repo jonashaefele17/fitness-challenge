@@ -56,6 +56,7 @@ describe('setupCardText', () => {
     readyAt: null,
     locked: false,
     missingMetrics: ['trainings_per_week'],
+    windowOpenUntil: null,
   };
   it('counts down to the start, and warns close to it', () => {
     const setup = { name: 'Winter', phase: 'setup' } as const;

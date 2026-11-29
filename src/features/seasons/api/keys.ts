@@ -21,4 +21,8 @@ export const seasonKeys = {
     [...seasonKeys.all(groupId), 'strength', seasonId, today] as const,
   markers: (groupId: string, from: string, to: string) =>
     [...seasonKeys.all(groupId), 'markers', from, to] as const,
+  recap: (groupId: string, seasonId: string, userId: string, stage: number) =>
+    [...seasonKeys.all(groupId), 'recap', seasonId, userId, stage] as const,
+  adjustments: (groupId: string, seasonId: string) =>
+    [...seasonKeys.all(groupId), 'adjustments', seasonId] as const,
 };

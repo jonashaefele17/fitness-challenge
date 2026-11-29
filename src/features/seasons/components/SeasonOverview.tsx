@@ -6,7 +6,11 @@ import { Avatar } from '@/features/profile';
 import { personColorVar } from '@/shared/design-tokens';
 import { cn } from '@/shared/lib';
 import { ChevronRightIcon, LineChart } from '@/shared/ui';
-import { useSeasonOverview, useSeasonProgressWeeks } from '../api/useSeasons';
+import {
+  useSeasonGoalAdjustments,
+  useSeasonOverview,
+  useSeasonProgressWeeks,
+} from '../api/useSeasons';
 import {
   goalDotLabel,
   goalDotState,
@@ -60,14 +64,26 @@ export function SeasonOverview({
 
   const memberOf = (id: string) => members.find((m) => m.userId === id);
   const nameOf = (id: string) => (id === userId ? 'Du' : (memberOf(id)?.displayName ?? 'Jemand'));
+  const adjustments = useSeasonGoalAdjustments(season.id).data ?? [];
   const rows = meFirst(overview.data ?? [], userId);
   const lines = rows.flatMap((row) => {
     const member = memberOf(row.userId);
     const points = (progress.data ?? [])
       .filter((p) => p.userId === row.userId)
       .map((p) => ({ onDate: p.onDate, value: p.progressPct }));
+    const markers = adjustments
+      .filter((a) => a.userId === row.userId)
+      .map((a) => ({ onDate: a.onDate, label: 'Ziel angepasst' }));
     return member && points.length > 0
-      ? [{ key: row.userId, name: nameOf(row.userId), color: personColorVar(member.color), points }]
+      ? [
+          {
+            key: row.userId,
+            name: nameOf(row.userId),
+            color: personColorVar(member.color),
+            points,
+            markers,
+          },
+        ]
       : [];
   });
   const shownDots = new Set(rows.flatMap((r) => r.goals.map(goalDotState)));

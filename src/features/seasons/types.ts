@@ -1,4 +1,4 @@
-import type { Goal, GoalStatus } from '@/features/goals';
+import type { Goal, GoalStatus, GoalUnit } from '@/features/goals';
 import type { HabitDefinition } from '@/features/habits';
 
 /**
@@ -34,6 +34,12 @@ export interface MySeasonState {
   locked: boolean;
   /** Required metrics I have no season goal for yet (empty: "Bereit" possible). */
   missingMetrics: string[];
+  /**
+   * While my adjustment window is open (the first 3 days of stage 2 on, I am locked): its
+   * last day. Then I may change target and minimum of my season goals and the rules of my
+   * season habits. null: closed.
+   */
+  windowOpenUntil: string | null;
 }
 
 export interface Season {
@@ -173,6 +179,50 @@ export interface SeasonStrengthPoint {
   userId: string;
   onDate: string;
   strengthPct: number;
+}
+
+/** A season goal in a participant's stage recap (season_stage_recap; masked as goal_progress). */
+export interface SeasonRecapGoal {
+  goalId: string;
+  metric: string;
+  metricLabel: string;
+  /** Exercise name or measurement label; null without a reference. */
+  referenceLabel: string | null;
+  unit: GoalUnit;
+  reps: number | null;
+  /** kg / cm left out for me: stageTarget and value are null. */
+  valuesHidden: boolean;
+  /** Levels: the goal line on the stage's last day; trainings: the weekly target. */
+  stageTarget: number | null;
+  /** Levels: the value on the stage's last day. */
+  value: number | null;
+  /** The stage target reached; null: nothing to judge (no value, no finished week). */
+  reached: boolean | null;
+  /** The goal's status at the stage's end. */
+  status: GoalStatus | null;
+  /** Trainings: finished weeks of the stage that count, and with the weekly target met. */
+  weeks: { counted: number; met: number } | null;
+}
+
+/** A participant's recap of a stage (season_stage_recap). */
+export interface SeasonStageRecap {
+  goals: SeasonRecapGoal[];
+  /** null: no season habits. quotaPct null: nothing counted in the stage. */
+  habits: { count: number; quotaPct: number | null } | null;
+}
+
+/** A day a participant's level season goal changed its rule (the overview marks it). */
+export interface SeasonGoalAdjustment {
+  userId: string;
+  goalId: string;
+  onDate: string;
+}
+
+/** What useAdjustSeasonGoal takes: target and minimum only (inside my window). */
+export interface AdjustSeasonGoalInput {
+  goalId: string;
+  minValue: number | null;
+  targetValue: number;
 }
 
 /** What useCreateSeason takes. */

@@ -77,6 +77,35 @@ export function GoalDetailSheet({
     });
   }
 
+  // Locked, but the frame opens target and minimum for a while (a season's window).
+  const adjust =
+    !readOnly && frame?.lockedNote && goal?.archivedAt === null ? (frame.adjust ?? null) : null;
+
+  function saveAdjustment(input: UpdateGoalInput) {
+    if (!goal || !adjust) return;
+    const previous = goal;
+    setEditing(false);
+    adjust
+      .save({ goalId: goal.id, minValue: input.minValue, targetValue: input.targetValue })
+      .catch(() => {
+        showToast('Änderung konnte nicht gespeichert werden.');
+      });
+    showToast('Ziel angepasst', {
+      label: 'Rückgängig',
+      onAction: () => {
+        adjust
+          .save({
+            goalId: previous.id,
+            minValue: previous.minValue,
+            targetValue: previous.targetValue ?? input.targetValue,
+          })
+          .catch(() => {
+            showToast('Rückgängig hat nicht geklappt.');
+          });
+      },
+    });
+  }
+
   function end(target: Goal) {
     onOpenChange(false);
     archive.mutate(target.id, {
@@ -133,7 +162,20 @@ export function GoalDetailSheet({
           </section>
           <Rows goal={goal} today={today} frame={frame} />
           {footer}
-          {readOnly ? null : frame?.lockedNote ? (
+          {readOnly ? null : adjust ? (
+            <div className="flex flex-col gap-2">
+              <Button
+                variant="tinted"
+                fullWidth
+                onClick={() => {
+                  setEditing(true);
+                }}
+              >
+                Ziel anpassen
+              </Button>
+              <p className="px-1 text-footnote text-text-muted">{adjust.note}</p>
+            </div>
+          ) : frame?.lockedNote ? (
             <p className="px-1 text-footnote text-text-muted">{frame.lockedNote}</p>
           ) : goal.archivedAt === null ? (
             <div className="flex flex-col gap-2">
@@ -171,8 +213,9 @@ export function GoalDetailSheet({
             goal={goal}
             open={open && editing}
             onOpenChange={setEditing}
-            onSave={save}
-            periodFixed={frame?.periodFixed ?? false}
+            onSave={adjust ? saveAdjustment : save}
+            periodFixed={adjust !== null || (frame?.periodFixed ?? false)}
+            {...(adjust ? { title: 'Ziel anpassen', valuesNote: adjust.hint } : {})}
           />
         </div>
       )}

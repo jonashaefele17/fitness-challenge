@@ -2,6 +2,8 @@ import { useState, type PointerEvent } from 'react';
 import { useWidth } from '@/shared/lib';
 import {
   lineChartLayout,
+  lineValueOn,
+  markReadoutDay,
   nearestIndex,
   valueOn,
   type LineAxis,
@@ -18,6 +20,11 @@ export interface LineSeries<P extends LinePoint = LinePoint> {
   points: readonly P[];
   /** Pale single values under the line (e.g. a day's weight around its trend); optional. */
   dots?: readonly LinePoint[];
+  /**
+   * Days marked on the line with a small ring (e.g. where a goal was adjusted); the label
+   * joins the line's readout on the first day shown on or after it.
+   */
+  markers?: readonly { onDate: string; label: string }[];
 }
 
 export interface LineChartProps<P extends LinePoint> {
@@ -53,6 +60,8 @@ const DIM_OPACITY = 0.2;
 const LABEL_GAP = 12;
 /** Height of a mark's tick above the plot's bottom. */
 const MARK_TICK = 6;
+/** Radius of a marker ring on a line. */
+const MARKER_R = 3.5;
 
 const dayLabel = new Intl.DateTimeFormat('de', {
   weekday: 'short',
@@ -116,8 +125,22 @@ export function LineChart<P extends LinePoint>({
     ? series.flatMap((line) => {
         if (dimmed(line.key)) return [];
         const point = valueOn(line.points, pickedDay);
-        return point ? [{ line, point }] : [];
+        const marked = layout
+          ? (line.markers ?? []).filter((m) => markReadoutDay(layout.dates, m.onDate) === pickedDay)
+          : [];
+        const note = [...new Set(marked.map((m) => m.label))].join(', ');
+        return point ? [{ line, point, note }] : [];
       })
+    : [];
+  const rings = layout
+    ? drawn.flatMap((line) =>
+        (line.markers ?? []).flatMap((m) => {
+          const value = lineValueOn(line.points, m.onDate);
+          return value === null
+            ? []
+            : [{ key: `${line.key}-${m.onDate}`, line, x: layout.x(m.onDate), y: layout.y(value) }];
+        }),
+      )
     : [];
   const zeroY = layout?.y(0) ?? 0;
   const edgeLabels = layout
@@ -136,7 +159,7 @@ export function LineChart<P extends LinePoint>({
         {pickedDay ? (
           <>
             <span>{dayLabel.format(date(pickedDay))}</span>
-            {readout.map(({ line, point }) => (
+            {readout.map(({ line, point, note }) => (
               <span key={line.key} className="flex items-center gap-1">
                 <span
                   aria-hidden
@@ -145,6 +168,7 @@ export function LineChart<P extends LinePoint>({
                 />
                 <span>
                   {line.name} {formatValue(point)}
+                  {note && ` · ${note}`}
                 </span>
               </span>
             ))}
@@ -306,6 +330,18 @@ export function LineChart<P extends LinePoint>({
                 ))
               ),
             )}
+            {rings.map((ring) => (
+              <circle
+                key={ring.key}
+                cx={ring.x}
+                cy={ring.y}
+                r={MARKER_R}
+                opacity={dimmed(ring.line.key) ? DIM_OPACITY : 1}
+                className="fill-surface-2"
+                strokeWidth={1.5}
+                style={{ stroke: ring.line.color }}
+              />
+            ))}
             {readout.map(({ line, point }) => (
               <circle
                 key={line.key}

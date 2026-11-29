@@ -5,6 +5,7 @@ import {
   myGoalIds,
   newSeasonDraft,
   nextMonday,
+  seasonGoalAdjust,
   seasonGoalFrame,
   setupDaysLeftText,
   setupSteps,
@@ -119,6 +120,35 @@ describe('seasonGoalFrame', () => {
       me: { ...season.me, locked: true, readyAt: '2026-12-09T12:00:00Z' },
     } as Season;
     expect(seasonGoalFrame(caughtUp).lockedNote).toMatch(/bereit/);
+  });
+});
+
+describe('seasonGoalAdjust', () => {
+  const save = () => Promise.resolve();
+  const inWindow = {
+    ...season,
+    phase: 'running',
+    stageNumber: 2,
+    stageEndsOn: '2027-01-31',
+    me: { ...season.me, locked: true, windowOpenUntil: '2027-01-06' },
+  } as Season;
+
+  it('opens target and minimum from the stage on while my window is open', () => {
+    const adjust = seasonGoalAdjust(inWindow, '2027-01-05', save);
+    expect(adjust?.note).toBe('Im Anpassungsfenster (noch 2 Tage): Ziel und Mindestziel');
+    expect(adjust?.hint).toBe(
+      'Gilt ab Etappe 2 (ab 4.1.) – die Zeit davor zählt nach den alten Werten.',
+    );
+    expect(seasonGoalFrame(inWindow, '2027-01-06', save).adjust?.note).toMatch(/nur noch heute/);
+  });
+
+  it('stays closed without a window, after it, when not locked or without a way to save', () => {
+    const closed = { ...inWindow, me: { ...inWindow.me, windowOpenUntil: null } } as Season;
+    expect(seasonGoalAdjust(closed, '2027-01-05', save)).toBeNull();
+    expect(seasonGoalAdjust(inWindow, '2027-01-07', save)).toBeNull();
+    const free = { ...inWindow, me: { ...inWindow.me, locked: false } } as Season;
+    expect(seasonGoalAdjust(free, '2027-01-05', save)).toBeNull();
+    expect(seasonGoalFrame(inWindow, '2027-01-05')).not.toHaveProperty('adjust');
   });
 });
 

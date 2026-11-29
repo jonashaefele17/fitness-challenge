@@ -90,4 +90,11 @@ describe('describeNotification', () => {
       'hat die Regel eines Saison-Habits geändert',
     );
   });
+
+  it('words the stage start as a sentence of its own', () => {
+    expect(describeNotification({ event: 'season_stage_started', category: 'seasons' })).toBe(
+      'Neue Etappe – Zeit zum Anpassen',
+    );
+    expect(isReminder('season_stage_started')).toBe(true);
+  });
 });

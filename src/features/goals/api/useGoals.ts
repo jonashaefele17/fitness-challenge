@@ -305,6 +305,9 @@ export function useGoalLine(goalId: string | null) {
         onDate: row.on_date,
         value: num(row.value),
         waypoint: row.waypoint,
+        targetChange: row.target_change,
+        targetBefore: num(row.target_before),
+        targetAfter: num(row.target_after),
       }));
     },
   });

@@ -1,8 +1,8 @@
 import { useState, type PointerEvent } from 'react';
 import { cn, useWidth } from '@/shared/lib';
 import { barChartScale, levelChartScale, mondayOf, nearestIndex, rateWeeks } from '../chart';
-import { formatGoalNumber, formatGoalValue, goalPointStateText } from '../format';
-import { lineKnots } from '../goal';
+import { formatGoalNumber, formatGoalValue, goalPointStateText, targetChangeText } from '../format';
+import { lineKnots, lineValueAt } from '../goal';
 import type { Goal, GoalHistoryPoint, GoalLinePoint, GoalPointState } from '../types';
 import { formatGoalDay } from '../view';
 
@@ -11,6 +11,9 @@ const HEIGHT = 168;
 const BOX = { left: 40, right: 8, top: 10, bottom: 22 };
 /** Height of a stage tick above the plot's bottom. */
 const TICK = 6;
+/** Radius of an adjustment mark on the line, and how near a tap must be to pick it. */
+const CHANGE_R = 3.5;
+const CHANGE_SNAP = 12;
 
 function pickHandlers(xs: readonly number[], onPick: (index: number) => void) {
   const pick = (event: PointerEvent<SVGSVGElement>) => {
@@ -95,8 +98,13 @@ function LevelChart({
 }) {
   const [ref, width] = useWidth();
   const [picked, setPicked] = useState<number | null>(null);
+  // A picked adjustment (a kink where the target changed) instead of a value.
+  const [pickedChange, setPickedChange] = useState<number | null>(null);
   const shown = points.filter((p): p is GoalHistoryPoint & { value: number } => p.value !== null);
   const line = lineKnots(goal, knotsIn);
+  const changes = knotsIn.filter(
+    (k) => k.targetChange && k.onDate > goal.startsOn && k.onDate < goal.endsOn,
+  );
   const scale =
     width > 0
       ? levelChartScale(
@@ -126,22 +134,53 @@ function LevelChart({
         .map((p, i) => `${i === 0 ? 'M' : 'L'}${String(xs[i])},${String(scale.y(p.value))}`)
         .join(' ')
     : '';
+  // An adjustment sits on the line (on the time axis when the line is hidden from me).
+  const changeMarks = scale
+    ? changes.map((k) => {
+        const at = line ? lineValueAt(line, k.onDate) : null;
+        return {
+          knot: k,
+          x: scale.x(k.onDate),
+          y: at === null ? HEIGHT - BOX.bottom : scale.y(at),
+        };
+      })
+    : [];
+  const changeXs = changeMarks.map((m) => m.x);
+  const pickedMark = pickedChange !== null ? changeMarks[pickedChange] : undefined;
+  const handlers = pickHandlers(xs, (index) => {
+    setPicked(index);
+    setPickedChange(null);
+  });
+  const pickAt = (event: PointerEvent<SVGSVGElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const near = nearestIndex(changeXs, px);
+    const x = changeXs[near];
+    if (x !== undefined && Math.abs(x - px) <= CHANGE_SNAP) {
+      setPickedChange(near);
+      setPicked(null);
+      return true;
+    }
+    return false;
+  };
 
   return (
     <div className="flex flex-col gap-2">
       <p className="min-h-5 text-footnote text-text-muted tabular-nums" aria-live="polite">
-        {pickedPoint
-          ? [
-              formatGoalDay(pickedPoint.onDate, today),
-              formatGoalValue(pickedPoint.value, goal.unit),
-              pickedPoint.expectedValue !== null &&
-                `Linie ${formatGoalNumber(pickedPoint.expectedValue, goal.unit)}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')
-          : shown.length > 0
-            ? 'Antippen für Werte'
-            : 'Noch keine Werte seit dem Start'}
+        {pickedMark
+          ? `${formatGoalDay(pickedMark.knot.onDate, today)} · ${targetChangeText(pickedMark.knot, goal)}`
+          : pickedPoint
+            ? [
+                formatGoalDay(pickedPoint.onDate, today),
+                formatGoalValue(pickedPoint.value, goal.unit),
+                pickedPoint.expectedValue !== null &&
+                  `Linie ${formatGoalNumber(pickedPoint.expectedValue, goal.unit)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : shown.length > 0
+              ? 'Antippen für Werte'
+              : 'Noch keine Werte seit dem Start'}
       </p>
       <div ref={ref} className="h-chart w-full">
         {scale && (
@@ -151,7 +190,17 @@ function LevelChart({
             width={width}
             height={HEIGHT}
             className="block touch-pan-y select-none"
-            {...pickHandlers(xs, setPicked)}
+            onPointerDown={(event) => {
+              if (pickAt(event)) {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                return;
+              }
+              handlers.onPointerDown(event);
+            }}
+            onPointerMove={(event) => {
+              if ((event.buttons > 0 || event.pointerType === 'touch') && pickAt(event)) return;
+              handlers.onPointerMove(event);
+            }}
           >
             {goal.startValue !== null && (
               <AxisLabel y={scale.y(goal.startValue)}>{label(goal.startValue)}</AxisLabel>
@@ -239,12 +288,26 @@ function LevelChart({
                 />
               ) : null,
             )}
+            {changeMarks.map((m, i) => (
+              <circle
+                key={m.knot.onDate}
+                cx={m.x}
+                cy={m.y}
+                r={i === pickedChange ? CHANGE_R + 1.5 : CHANGE_R}
+                className={cn(
+                  'fill-surface-2',
+                  i === pickedChange ? 'stroke-text' : 'stroke-text-muted',
+                )}
+                strokeWidth={1.5}
+              />
+            ))}
           </svg>
         )}
       </div>
       <Legend
         minimum={goal.minValue !== null}
         stages={marks.length > 0 && scale !== null}
+        adjusted={changeMarks.length > 0}
         kind="level"
       />
     </div>
@@ -451,10 +514,13 @@ function AxisLabel({
 function Legend({
   minimum,
   stages,
+  adjusted = false,
   kind,
 }: {
   minimum: boolean;
   stages: boolean;
+  /** Adjustment marks on the line. */
+  adjusted?: boolean;
   kind: 'level' | 'rate';
 }) {
   return (
@@ -496,6 +562,20 @@ function Legend({
             <line x1={4} x2={4} y1={0} y2={10} className="stroke-text-subtle" strokeWidth={1} />
           </svg>
           Etappen
+        </span>
+      )}
+      {adjusted && (
+        <span className="flex items-center gap-1.5">
+          <svg aria-hidden width="10" height="10" className="overflow-visible">
+            <circle
+              cx={5}
+              cy={5}
+              r={CHANGE_R}
+              className="fill-surface-2 stroke-text-muted"
+              strokeWidth={1.5}
+            />
+          </svg>
+          Ziel angepasst
         </span>
       )}
     </p>

@@ -57,6 +57,7 @@ function season(overrides: Partial<Season> = {}): Season {
       readyAt: null,
       locked: false,
       missingMetrics: ['trainings_per_week'],
+      windowOpenUntil: null,
     },
     ...overrides,
   };
@@ -180,6 +181,7 @@ describe('setup state', () => {
         readyAt: '2026-12-06T10:00:00Z',
         locked: true,
         missingMetrics: [],
+        windowOpenUntil: null,
       },
     });
     expect(canEditMySeasonGoals(locked)).toBe(false);
@@ -194,6 +196,7 @@ describe('setup state', () => {
         readyAt: null,
         locked: false,
         missingMetrics: [],
+        windowOpenUntil: null,
       },
     });
     expect(canEditMySeasonGoals(late)).toBe(true);
@@ -214,6 +217,7 @@ describe('setup state', () => {
         readyAt: null,
         locked: false,
         missingMetrics: [],
+        windowOpenUntil: null,
       },
     });
     expect(applyReady(late, true, 'now').me?.locked).toBe(true);
@@ -228,6 +232,7 @@ describe('setup state', () => {
         readyAt: null,
         locked: false,
         missingMetrics: [],
+        windowOpenUntil: null,
       },
     });
     expect(readyLocks(catchUp)).toBe(true);

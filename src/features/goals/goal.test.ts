@@ -169,10 +169,11 @@ describe('draftGoal', () => {
   });
 
   it('takes the line from its knots, the straight line while they are not there', () => {
+    const plain = { targetChange: false, targetBefore: null, targetAfter: null };
     const knots = [
-      { onDate: '2026-12-01', value: 85, waypoint: false },
-      { onDate: '2026-12-11', value: 84, waypoint: true },
-      { onDate: '2026-12-31', value: 80, waypoint: false },
+      { onDate: '2026-12-01', value: 85, waypoint: false, ...plain },
+      { onDate: '2026-12-11', value: 84, waypoint: true, ...plain },
+      { onDate: '2026-12-31', value: 80, waypoint: false, ...plain },
     ];
     expect(lineKnots(draft, knots)).toEqual([
       { onDate: '2026-12-01', value: 85 },

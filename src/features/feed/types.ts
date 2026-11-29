@@ -22,8 +22,8 @@ export interface FeedCard {
   day: string;
   /**
    * A person's day, the small card for joining the group, or a season card (season_announced,
-   * season_started, season_goal_corrected; actor: the admin · season_habit_changed; actor: the
-   * habit's owner).
+   * season_started, season_goal_corrected; actor: the admin · season_habit_changed,
+   * season_goal_adjusted, season_stage_recap; actor: the participant).
    */
   kind: 'day' | 'joined' | 'season';
   latestAt: string;

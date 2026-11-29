@@ -2,6 +2,7 @@ export type * from './types';
 export { seasonKeys } from './api/keys';
 export {
   useAddSeasonParticipant,
+  useAdjustSeasonGoal,
   useCancelSeason,
   useCorrectSeasonGoal,
   useCreateSeason,
@@ -12,6 +13,8 @@ export {
   useRefreshSeasons,
   useRemoveSeasonParticipant,
   useSeasonDayMarkers,
+  useSeasonGoalAdjustments,
+  useSeasonGoalFrame,
   useSeasonGoalLinks,
   useSeasonGoals,
   useSeasonHabitWeeks,
@@ -19,6 +22,7 @@ export {
   useSeasonOverview,
   useSeasonParticipants,
   useSeasonProgressWeeks,
+  useSeasonStageRecap,
   useSeasonStrengthWeeks,
   useSeasons,
   useSetSeasonReady,
@@ -56,6 +60,11 @@ export {
   seasonPhaseLabel,
   seasonRulesLines,
   seasonWeekText,
+  seasonWindowText,
+  stageRecapFigures,
+  stageRecapHabitsText,
+  stageRecapState,
+  stageRecapTitle,
 } from './format';
 export {
   myGoalIds,

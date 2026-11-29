@@ -14,11 +14,80 @@ import {
   seasonRulesLines,
   seasonStageText,
   seasonWeekText,
+  seasonWindowText,
   shortDayText,
+  stageRecapFigures,
+  stageRecapHabitsText,
+  stageRecapState,
+  stageRecapTitle,
   strengthAxisText,
   strengthGoalsText,
   trainingWeeksText,
 } from './format';
+import type { SeasonRecapGoal } from './types';
+
+describe('seasonWindowText', () => {
+  it('counts the window days left, today included', () => {
+    expect(seasonWindowText('2027-01-06', '2027-01-04')).toBe('noch 3 Tage');
+    expect(seasonWindowText('2027-01-06', '2027-01-05')).toBe('noch 2 Tage');
+    expect(seasonWindowText('2027-01-06', '2027-01-06')).toBe('nur noch heute');
+  });
+});
+
+describe('stage recap', () => {
+  const weight: SeasonRecapGoal = {
+    goalId: 'g1',
+    metric: 'body_weight',
+    metricLabel: 'Körpergewicht',
+    referenceLabel: null,
+    unit: 'kg',
+    reps: null,
+    valuesHidden: false,
+    stageTarget: 83.37,
+    value: 83,
+    reached: true,
+    status: 'not_reached',
+    weeks: null,
+  };
+  const trainings: SeasonRecapGoal = {
+    ...weight,
+    goalId: 'g2',
+    metric: 'trainings_per_week',
+    unit: 'per_week',
+    stageTarget: 3,
+    value: null,
+    reached: false,
+    weeks: { counted: 4, met: 2 },
+  };
+
+  it('is "geschafft" when a stage target was reached, calmly "beendet" otherwise', () => {
+    expect(stageRecapTitle(1, { goals: [weight, trainings] })).toBe('Etappe 1 geschafft');
+    expect(stageRecapTitle(2, { goals: [trainings] })).toBe('Etappe 2 beendet');
+    expect(stageRecapTitle(2, { goals: [] })).toBe('Etappe 2 beendet');
+  });
+
+  it('says per goal whether its stage target was reached', () => {
+    expect(stageRecapState(weight)).toBe('erreicht');
+    expect(stageRecapState(trainings)).toBe('nicht erreicht');
+    expect(stageRecapState({ reached: null })).toBe('noch kein Stand');
+  });
+
+  it('shows the figures only where they are shared', () => {
+    expect(stageRecapFigures(weight)).toBe('Stand 83,0 · Etappenziel 83,4 kg');
+    expect(stageRecapFigures(trainings)).toBe('2 von 4 Wochen');
+    expect(stageRecapFigures({ ...weight, reps: 5, value: 107.5, stageTarget: 101.9 })).toBe(
+      'Stand 107,5 · Etappenziel 101,9 kg',
+    );
+    expect(
+      stageRecapFigures({ ...weight, valuesHidden: true, value: null, stageTarget: null }),
+    ).toBe(null);
+  });
+
+  it('sums the habits up', () => {
+    expect(stageRecapHabitsText({ count: 2, quotaPct: 78.6 })).toBe('Habits 79 %');
+    expect(stageRecapHabitsText({ count: 1, quotaPct: null })).toBe('Habits –');
+  });
+});
 
 const labels: Record<string, string> = {
   trainings_per_week: 'Trainings pro Woche',

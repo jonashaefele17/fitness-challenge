@@ -12,6 +12,7 @@ import {
   progressBarPct,
   rateSummaryText,
   stageTargetText,
+  targetChangeText,
   thisWeekText,
 } from './format';
 
@@ -181,5 +182,23 @@ describe('texts', () => {
   it('shows the running week', () => {
     expect(thisWeekText({ thisWeek: { done: 1, min: 3, target: 4 } })).toBe('Diese Woche 1 von 4');
     expect(thisWeekText({ thisWeek: null })).toBeNull();
+  });
+});
+
+describe('targetChangeText', () => {
+  const kg = { unit: 'kg' as const, reps: null };
+  it('names the old and the new target', () => {
+    expect(targetChangeText({ targetBefore: 80, targetAfter: 82 }, kg)).toBe(
+      'Ziel angepasst: 80,0 → 82,0 kg',
+    );
+    expect(targetChangeText({ targetBefore: 100, targetAfter: 105 }, { unit: 'kg', reps: 5 })).toBe(
+      'Ziel angepasst: 100,0 → 105,0 kg bei 5 Wdh.',
+    );
+  });
+  it('says less when only the minimum changed or the values are hidden', () => {
+    expect(targetChangeText({ targetBefore: 80, targetAfter: 80 }, kg)).toBe(
+      'Mindestziel angepasst',
+    );
+    expect(targetChangeText({ targetBefore: null, targetAfter: null }, kg)).toBe('Ziel angepasst');
   });
 });

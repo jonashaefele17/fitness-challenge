@@ -1,9 +1,25 @@
 import { useState } from 'react';
 import type { FeedCard, FeedEvent } from '@/features/feed';
-import { formatGoalDay, formatGoalPeriod, goalTodayKey, useGoalMetrics } from '@/features/goals';
+import {
+  formatGoalDay,
+  formatGoalPeriod,
+  goalTitle,
+  goalTodayKey,
+  useGoalMetrics,
+} from '@/features/goals';
 import { useMemberLookup } from '@/features/groups';
-import { canEditMySeasonGoals, useSeasons, type Season } from '@/features/seasons';
-import { Button } from '@/shared/ui';
+import {
+  canEditMySeasonGoals,
+  stageRecapFigures,
+  stageRecapHabitsText,
+  stageRecapState,
+  stageRecapTitle,
+  useSeasons,
+  useSeasonStageRecap,
+  type Season,
+} from '@/features/seasons';
+import { cn } from '@/shared/lib';
+import { Button, CheckIcon } from '@/shared/ui';
 
 function field(data: unknown, key: string): unknown {
   return typeof data === 'object' && data !== null && !Array.isArray(data)
@@ -16,14 +32,25 @@ const SEASON_EVENTS = [
   'season_started',
   'season_goal_corrected',
   'season_habit_changed',
+  'season_goal_adjusted',
+  'season_stage_recap',
 ];
 /** Events about one person (shown also when the season was cancelled later). */
-const PERSON_EVENTS = ['season_goal_corrected', 'season_habit_changed'];
+const PERSON_EVENTS = [
+  'season_goal_corrected',
+  'season_habit_changed',
+  'season_goal_adjusted',
+  'season_stage_recap',
+];
+/** Goal lines a stage recap shows before "und 2 weitere". */
+const RECAP_GOALS = 4;
 
 /**
  * A season card's lines: a new season (with "Einrichten" for participants whose setup is
- * open), the start, an admin's correction of someone's goal (never its values) and a season
- * habit's rule changed after an admin opened it. A cancelled season says so on all of them.
+ * open), the start, an admin's correction of someone's goal (never its values), a season
+ * habit's rule changed (after an admin opened it, or in the window at a stage's start), a
+ * season goal adjusted in that window, and a participant's stage recap. A cancelled season
+ * says so on all of them.
  */
 export function CardSeason({
   card,
@@ -49,6 +76,12 @@ export function CardSeason({
     <div className="flex flex-col gap-3">
       {events.map((event) => {
         const season = seasonOf(event) ?? null;
+        const stage = field(event.data, 'stage');
+        if (event.type === 'season_stage_recap') {
+          return typeof stage === 'number' ? (
+            <StageRecap key={event.id} card={card} season={season} stage={stage} />
+          ) : null;
+        }
         return (
           <SeasonLine
             key={event.id}
@@ -98,12 +131,27 @@ function SeasonLine({
     if (!cancelled) detail = 'Die Saisonziele sind jetzt festgeschrieben.';
   } else if (event.type === 'season_habit_changed') {
     const habitName = field(event.data, 'name');
+    const stage = field(event.data, 'stage');
     const owner = lookup(card.actorId);
     title = `${owner?.displayName ?? 'Jemand'} hat ein Saison-Habit angepasst`;
     detail =
       [
         typeof habitName === 'string' ? habitName : null,
         'Neue Regel ab heute',
+        typeof stage === 'number' ? `Etappe ${String(stage)}` : null,
+        cancelled ? 'Saison abgesagt' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || null;
+  } else if (event.type === 'season_goal_adjusted') {
+    const stage = field(event.data, 'stage');
+    const owner = lookup(card.actorId);
+    const metric = metrics.find((m) => m.key === field(event.data, 'metric'))?.label;
+    title = `${owner?.displayName ?? 'Jemand'} hat ein Saisonziel angepasst`;
+    detail =
+      [
+        metric,
+        typeof stage === 'number' ? `ab Etappe ${String(stage)}` : null,
         cancelled ? 'Saison abgesagt' : null,
       ]
         .filter(Boolean)
@@ -140,6 +188,77 @@ function SeasonLine({
         >
           Einrichten
         </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A participant's recap of a stage: "Etappe 1 geschafft" (or calmly "beendet"), a line per
+ * season goal – stage target reached or not, the figures where they are shared – and the
+ * habits' quota in the stage. Read from season_stage_recap, masked as for everyone.
+ */
+function StageRecap({
+  card,
+  season,
+  stage,
+}: {
+  card: FeedCard;
+  season: Season | null;
+  stage: number;
+}) {
+  const recap = useSeasonStageRecap(
+    season ? { seasonId: season.id, userId: card.actorId, stage } : null,
+  );
+  const data = recap.data;
+  if (!season || !data || (data.goals.length === 0 && !data.habits)) {
+    return recap.isPending && season ? <div className="min-h-tap" aria-hidden /> : null;
+  }
+  const shown = data.goals.slice(0, RECAP_GOALS);
+  const more = data.goals.length - shown.length;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col">
+        <p className="text-body font-semibold">{stageRecapTitle(stage, data)}</p>
+        <p className="text-footnote text-text-muted">„{season.name}“</p>
+      </div>
+      {shown.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {shown.map((goal) => {
+            const figures = stageRecapFigures(goal);
+            return (
+              <li key={goal.goalId} className="flex items-baseline gap-3">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-subhead">{goalTitle(goal)}</span>
+                  {figures && (
+                    <span className="truncate text-footnote text-text-muted tabular-nums">
+                      {figures}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    'flex shrink-0 items-center gap-1 text-footnote',
+                    goal.reached ? 'text-text' : 'text-text-muted',
+                  )}
+                >
+                  {goal.reached && <CheckIcon aria-hidden className="text-accent" />}
+                  {stageRecapState(goal)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(more > 0 || data.habits) && (
+        <p className="text-footnote text-text-muted tabular-nums">
+          {[
+            more > 0 ? `und ${String(more)} ${more === 1 ? 'weiteres' : 'weitere'}` : null,
+            data.habits ? stageRecapHabitsText(data.habits) : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       )}
     </div>
   );

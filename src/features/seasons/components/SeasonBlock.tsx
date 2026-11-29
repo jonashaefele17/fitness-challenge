@@ -13,10 +13,12 @@ import {
   seasonRulesLines,
   seasonStageText,
   seasonWeekText,
+  seasonWindowText,
 } from '../format';
 import { canEditMySeasonGoals, catchingUp, setupPending } from '../season';
 import { setupStarted } from '../setup';
 import type { Season } from '../types';
+import { SeasonAdjustSheet } from './SeasonAdjustSheet';
 import { SeasonEditSheet } from './SeasonEditSheet';
 import { SeasonParticipantsSheet } from './SeasonParticipantsSheet';
 import { SeasonSetupFlow } from './SeasonSetupFlow';
@@ -62,6 +64,8 @@ export function SeasonBlock({
   const refresh = useRefreshSeasons();
   const [habitOpen, setHabitOpen] = useState<Habit | null>(null);
   const openForChange = seasonHabits.filter((h) => h.userId === userId && h.editOpenUntil);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const [today] = useState(goalTodayKey);
 
   // From a link (push, feed, Heute): open the setup once, then let the caller drop the link.
   const settled = openSeasonId !== null && !current.isPending;
@@ -124,6 +128,11 @@ export function SeasonBlock({
   const rules = seasonRulesLines(season.rules, metricLabel);
   // Its own line: next to the week and the countdown it would wrap at 375 px.
   const stage = seasonStageText(season);
+  // My adjustment window (first days of a stage): one row to my goals and habits.
+  const windowUntil =
+    live && season.me?.locked && season.me.windowOpenUntil && season.me.windowOpenUntil >= today
+      ? season.me.windowOpenUntil
+      : null;
 
   return (
     <section
@@ -162,7 +171,19 @@ export function SeasonBlock({
             }}
           />
         </li>
+        {windowUntil && (
+          <li>
+            <QuietRow
+              label="Ziele anpassen"
+              detail={capitalize(seasonWindowText(windowUntil, today))}
+              onClick={() => {
+                setAdjustOpen(true);
+              }}
+            />
+          </li>
+        )}
         {live &&
+          !windowUntil &&
           openForChange.map((h) => {
             const habit = myHabits.find((x) => x.id === h.habitId);
             return habit && h.editOpenUntil ? (
@@ -215,6 +236,17 @@ export function SeasonBlock({
           {pauses}
         </div>
       </Sheet>
+      <SeasonAdjustSheet
+        season={season}
+        open={adjustOpen}
+        onOpenChange={setAdjustOpen}
+        onOpenHabit={(habitId) => {
+          const habit = myHabits.find((x) => x.id === habitId);
+          if (!habit) return;
+          setAdjustOpen(false);
+          setHabitOpen(habit);
+        }}
+      />
       <HabitSheet
         open={habitOpen !== null}
         onOpenChange={(open) => {
@@ -301,6 +333,8 @@ function MyState({
     </p>
   );
 }
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function QuietRow({
   label,

@@ -12,7 +12,9 @@ import {
   goalListOptions,
   goalTodayKey,
   type Goal,
+  type GoalFrame,
   type GoalStatus,
+  type GoalUnit,
 } from '@/features/goals';
 import { useActiveGroup, useGroupMembers } from '@/features/groups';
 import type { HabitCondition, HabitDefinition, HabitOption } from '@/features/habits';
@@ -26,12 +28,15 @@ import {
   seasonGoalsByPerson,
   seasonPhase,
 } from '../season';
+import { seasonGoalFrame } from '../setup';
 import type {
   AddSeasonParticipantInput,
+  AdjustSeasonGoalInput,
   CorrectSeasonGoalInput,
   CreateSeasonInput,
   Season,
   SeasonDayMarker,
+  SeasonGoalAdjustment,
   SeasonGoalDot,
   SeasonGoalLink,
   SeasonGoalsOfPerson,
@@ -41,6 +46,7 @@ import type {
   SeasonParticipant,
   SeasonPhase,
   SeasonProgressPoint,
+  SeasonStageRecap,
   SeasonStrengthPoint,
   UpdateSeasonInput,
 } from '../types';
@@ -99,6 +105,7 @@ function toSeason(row: SeasonRow): Season {
           readyAt: orNull(row.my_ready_at),
           locked: row.my_locked,
           missingMetrics: row.my_missing_metrics,
+          windowOpenUntil: orNull(row.window_open_until),
         }
       : null,
   };
@@ -404,6 +411,81 @@ export function useSeasonStrengthWeeks(seasonId: string | null) {
         userId: row.user_id,
         onDate: row.on_date,
         strengthPct: row.strength_pct,
+      }));
+    },
+  });
+}
+
+/**
+ * A participant's recap of a stage: their season goals (stage target reached, status,
+ * masked as goal_progress) and the habits' mean quota within the stage (null input:
+ * disabled).
+ */
+export function useSeasonStageRecap(
+  input: { seasonId: string; userId: string; stage: number } | null,
+) {
+  const { group } = useActiveGroup();
+  return useQuery({
+    queryKey: seasonKeys.recap(
+      group.id,
+      input?.seasonId ?? '',
+      input?.userId ?? '',
+      input?.stage ?? 0,
+    ),
+    enabled: input !== null,
+    queryFn: async (): Promise<SeasonStageRecap> => {
+      const { data, error } = await supabase.rpc('season_stage_recap', {
+        p_season_id: input?.seasonId ?? '',
+        p_user_id: input?.userId ?? '',
+        p_stage: input?.stage ?? 0,
+        p_time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      if (error) throw error;
+      const habits = data.find((row) => row.kind === 'habits');
+      return {
+        goals: data.flatMap((row) => {
+          if (row.kind !== 'goal' || !row.goal_id || !row.metric) return [];
+          const counted = orNull(row.weeks_counted);
+          return [
+            {
+              goalId: row.goal_id,
+              metric: row.metric,
+              metricLabel: orNull(row.metric_label) ?? row.metric,
+              referenceLabel: orNull(row.reference_label),
+              unit: row.unit as GoalUnit,
+              reps: orNull(row.reps),
+              valuesHidden: row.values_hidden,
+              stageTarget: orNull(row.stage_target),
+              value: orNull(row.value),
+              reached: orNull(row.reached),
+              status: GOAL_STATUSES.find((s) => s === row.status) ?? null,
+              weeks: counted === null ? null : { counted, met: orNull(row.weeks_met) ?? 0 },
+            },
+          ];
+        }),
+        habits: habits
+          ? { count: orNull(habits.habit_count) ?? 0, quotaPct: orNull(habits.habit_quota_pct) }
+          : null,
+      };
+    },
+  });
+}
+
+/** The days participants' level season goals changed their rule (null seasonId: disabled). */
+export function useSeasonGoalAdjustments(seasonId: string | null) {
+  const { group } = useActiveGroup();
+  return useQuery({
+    queryKey: seasonKeys.adjustments(group.id, seasonId ?? ''),
+    enabled: seasonId !== null,
+    queryFn: async (): Promise<SeasonGoalAdjustment[]> => {
+      const { data, error } = await supabase.rpc('season_goal_adjustments', {
+        p_season_id: seasonId ?? '',
+      });
+      if (error) throw error;
+      return data.map((row) => ({
+        userId: row.user_id,
+        goalId: row.goal_id,
+        onDate: row.on_date,
       }));
     },
   });
@@ -834,6 +916,61 @@ export function useOpenSeasonHabitEdit() {
       cache.rollback(snapshots);
     },
     onSettled: cache.refresh,
+  });
+}
+
+/**
+ * Inside my adjustment window: change target and minimum of one of my locked season goals
+ * (from the stage's start on; shows at once). Posts a feed card once per goal and stage.
+ * Undo: the previous values again.
+ */
+export function useAdjustSeasonGoal() {
+  const queryClient = useQueryClient();
+  const cache = useSeasonCache();
+  return useMutation({
+    mutationFn: async (input: AdjustSeasonGoalInput) => {
+      const { error } = await supabase.rpc('adjust_season_goal', {
+        p_goal_id: input.goalId,
+        // null allowed (the generated types do not know)
+        p_min_value: input.minValue as number,
+        p_target_value: input.targetValue,
+      });
+      if (error) throw error;
+    },
+    onMutate: async (input): Promise<Snapshot> => {
+      const key = goalKeys.lists(cache.userId);
+      await queryClient.cancelQueries({ queryKey: key });
+      const snapshots = queryClient.getQueriesData<Goal[]>({ queryKey: key });
+      for (const [k, list] of snapshots) {
+        if (list) {
+          queryClient.setQueryData<Goal[]>(
+            k,
+            list.map((g) =>
+              g.id === input.goalId
+                ? { ...g, minValue: input.minValue, targetValue: input.targetValue }
+                : g,
+            ),
+          );
+        }
+      }
+      return snapshots;
+    },
+    onError: (_error, _input, snapshots) => {
+      cache.rollback(snapshots);
+    },
+    onSettled: cache.refresh,
+  });
+}
+
+/**
+ * How my season goals are marked (seasonGoalFrame), with the adjustment saved through the
+ * season while my window is open. null season: null.
+ */
+export function useSeasonGoalFrame(season: Season | null): GoalFrame | null {
+  const adjust = useAdjustSeasonGoal();
+  if (!season) return null;
+  return seasonGoalFrame(season, goalTodayKey(), async (input) => {
+    await adjust.mutateAsync(input);
   });
 }
 

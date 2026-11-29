@@ -198,6 +198,7 @@ export function draftSeason(
           readyAt: null,
           locked: false,
           missingMetrics: requiredMetrics,
+          windowOpenUntil: null,
         }
       : null,
   };

@@ -3,6 +3,7 @@ import type {
   Goal,
   GoalBestSet,
   GoalFrameStage,
+  GoalLinePoint,
   GoalPointState,
   GoalStatus,
   GoalUnit,
@@ -162,6 +163,21 @@ export function stageTargetText(
     return `${stage.label} · ${upToOneDecimal.format(goal.targetValue)}× pro Woche`;
   }
   return stage.label;
+}
+
+/**
+ * A kink of the goal line where a later version began: "Ziel angepasst: 80,0 → 82,0 kg";
+ * the target stayed (only the minimum changed): "Mindestziel angepasst"; values hidden from
+ * me: "Ziel angepasst".
+ */
+export function targetChangeText(
+  knot: Pick<GoalLinePoint, 'targetBefore' | 'targetAfter'>,
+  goal: Pick<Goal, 'unit' | 'reps'>,
+): string {
+  const { targetBefore: before, targetAfter: after } = knot;
+  if (before === null || after === null) return 'Ziel angepasst';
+  if (before === after) return 'Mindestziel angepasst';
+  return `Ziel angepasst: ${formatGoalNumber(before, goal.unit)} → ${formatGoalTarget(after, goal)}`;
 }
 
 /** Trainings: "Diese Woche 1 von 4"; null without a running week. */

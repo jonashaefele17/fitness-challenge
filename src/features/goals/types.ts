@@ -154,6 +154,11 @@ export interface GoalLinePoint {
   value: number | null;
   /** An explicit waypoint (not the start, the end or a target change). */
   waypoint: boolean;
+  /** A later version of the goal begins here (a target or minimum change: the line bends). */
+  targetChange: boolean;
+  /** With a change: the target before and from this day (null when hidden from me). */
+  targetBefore: number | null;
+  targetAfter: number | null;
 }
 
 /** A suggested start value for a new goal (goal_start_suggestion). */
@@ -205,6 +210,28 @@ export interface GoalFrame {
   stage?: GoalFrameStage | null;
   /** Days on which a later stage begins: fine marks on the chart's time axis. */
   stageStarts?: readonly string[];
+  /**
+   * Locked, but open for a short while to change target and minimum only (8e: a season's
+   * adjustment window). The frame saves in its own way; null / left out: not open.
+   */
+  adjust?: GoalFrameAdjust | null;
+}
+
+/** What a frame lets me change while a locked goal is open for an adjustment. */
+export interface GoalFrameAdjust {
+  /** In place of the lock note: "Im Anpassungsfenster: Ziel und Mindestziel". */
+  note: string;
+  /** Under the form: from when the new values apply. */
+  hint: string;
+  /** Saves the new target and minimum (optimistic; rejects when it failed). */
+  save: (input: GoalAdjustInput) => Promise<void>;
+}
+
+/** A locked goal's adjustment: target and minimum only. */
+export interface GoalAdjustInput {
+  goalId: string;
+  minValue: number | null;
+  targetValue: number;
 }
 
 /** A stage of a frame: its words ("Etappe 2 von 6 · bis 24.12.") and its last day. */

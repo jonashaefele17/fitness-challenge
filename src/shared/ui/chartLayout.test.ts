@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineChartLayout, nearestIndex, valueOn } from './chartLayout';
+import { lineChartLayout, lineValueOn, markReadoutDay, nearestIndex, valueOn } from './chartLayout';
 
 const box = { width: 300, height: 168, left: 44, right: 8, top: 10, bottom: 22 };
 const day = (onDate: string, value: number) => ({ onDate, value });
@@ -138,5 +138,29 @@ describe('nearestIndex', () => {
     expect(nearestIndex([0, 10, 20], 14)).toBe(1);
     expect(nearestIndex([0, 10, 20], 99)).toBe(2);
     expect(nearestIndex([], 5)).toBe(-1);
+  });
+});
+
+describe('lineValueOn', () => {
+  const points = [day('2026-12-06', 10), day('2026-12-13', 24), day('2026-12-20', 30)];
+  it('runs straight between the points around a day', () => {
+    expect(lineValueOn(points, '2026-12-06')).toBe(10);
+    expect(lineValueOn(points, '2026-12-08')).toBeCloseTo(14);
+    expect(lineValueOn(points, '2026-12-13')).toBe(24);
+    expect(lineValueOn(points, '2026-12-20')).toBe(30);
+  });
+  it('is null outside the line', () => {
+    expect(lineValueOn(points, '2026-12-05')).toBeNull();
+    expect(lineValueOn(points, '2026-12-21')).toBeNull();
+    expect(lineValueOn([], '2026-12-08')).toBeNull();
+  });
+});
+
+describe('markReadoutDay', () => {
+  it('shows a mark with the first day on or after it', () => {
+    const days = ['2026-12-06', '2026-12-13', '2026-12-20'];
+    expect(markReadoutDay(days, '2026-12-07')).toBe('2026-12-13');
+    expect(markReadoutDay(days, '2026-12-13')).toBe('2026-12-13');
+    expect(markReadoutDay(days, '2026-12-21')).toBeNull();
   });
 });

@@ -106,6 +106,32 @@ export function valueOn<T extends { onDate: string }>(days: readonly T[], day: s
   return days.findLast((d) => d.onDate <= day) ?? null;
 }
 
+/**
+ * Where a line through its points (oldest first) is on a day: straight between the two
+ * points around it, a point's own value on its day; null before the first and after the
+ * last point.
+ */
+export function lineValueOn(points: readonly LinePoint[], day: string): number | null {
+  const first = points[0];
+  const last = points.at(-1);
+  if (!first || !last || day < first.onDate || day > last.onDate) return null;
+  const i = points.findIndex((p) => p.onDate >= day);
+  const after = points[i];
+  const before = points[i - 1];
+  if (!after) return null;
+  if (after.onDate === day || !before) return after.value;
+  const share = (time(day) - time(before.onDate)) / (time(after.onDate) - time(before.onDate));
+  return before.value + (after.value - before.value) * share;
+}
+
+/**
+ * The day of `days` (sorted) whose readout carries a mark on `day`: the first one on or after
+ * it (a mark between two points shows with the later one); null after the last.
+ */
+export function markReadoutDay(days: readonly string[], day: string): string | null {
+  return days.find((d) => d >= day) ?? null;
+}
+
 /** Index of the x closest to `px` (-1 without points). */
 export function nearestIndex(xs: readonly number[], px: number): number {
   let best = -1;

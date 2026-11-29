@@ -3,10 +3,11 @@ import {
   periodEnd,
   type Goal,
   type GoalFrame,
+  type GoalFrameAdjust,
   type PeriodChoice,
 } from '@/features/goals';
-import { seasonStageText } from './format';
-import { seasonStageStarts } from './season';
+import { seasonStageText, seasonWindowText, shortDayText } from './format';
+import { seasonStages, seasonStageStarts } from './season';
 import type { Season, SeasonGoalLink } from './types';
 
 /**
@@ -124,10 +125,17 @@ export function seasonStarted(season: Pick<Season, 'phase'>): boolean {
  * why; while the season runs its current stage (the goal shows its target for it) and the
  * days later stages begin (marks in the chart).
  */
-export function seasonGoalFrame(season: Season): GoalFrame {
+export function seasonGoalFrame(
+  season: Season,
+  today?: string,
+  /** Saves an adjustment (the season's RPC); with it, an open window opens the goals. */
+  save?: GoalFrameAdjust['save'],
+): GoalFrame {
   const locked = season.me?.locked ?? false;
   const stageLabel = seasonStageText(season);
+  const adjust = save && today ? seasonGoalAdjust(season, today, save) : null;
   return {
+    ...(adjust ? { adjust } : {}),
     tag: 'Saison',
     name: `Saison „${season.name}“`,
     periodFixed: true,
@@ -141,6 +149,26 @@ export function seasonGoalFrame(season: Season): GoalFrame {
         ? { label: stageLabel, endsOn: season.stageEndsOn }
         : null,
     stageStarts: seasonStageStarts(season),
+  };
+}
+
+/**
+ * While my adjustment window is open: what a locked season goal offers instead of the lock
+ * note – target and minimum, from the current stage's start on. null: closed.
+ */
+export function seasonGoalAdjust(
+  season: Season,
+  today: string,
+  save: GoalFrameAdjust['save'],
+): GoalFrameAdjust | null {
+  const until = season.me?.locked ? season.me.windowOpenUntil : null;
+  if (!until || until < today) return null;
+  const stage = seasonStages(season).find((s) => today >= s.startsOn && today <= s.endsOn);
+  if (!stage) return null;
+  return {
+    note: `Im Anpassungsfenster (${seasonWindowText(until, today)}): Ziel und Mindestziel`,
+    hint: `Gilt ab Etappe ${String(stage.number)} (ab ${shortDayText(stage.startsOn)}) – die Zeit davor zählt nach den alten Werten.`,
+    save,
   };
 }
 

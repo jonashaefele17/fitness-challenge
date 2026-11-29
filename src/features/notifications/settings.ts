@@ -51,7 +51,8 @@ export function isReminder(event: string): boolean {
     event === 'weigh_reminder' ||
     event === 'body_checkin_reminder' ||
     event === 'season_ready_reminder' ||
-    event === 'season_started'
+    event === 'season_started' ||
+    event === 'season_stage_started'
   );
 }
 
@@ -108,6 +109,8 @@ export function describeNotification(
       return 'Morgen startet die Saison';
     case 'season_started':
       return 'Die Saison läuft';
+    case 'season_stage_started':
+      return 'Neue Etappe – Zeit zum Anpassen';
     case 'season_goal_corrected':
       return 'hat dein Saisonziel korrigiert';
     case 'season_habit_edit_open':

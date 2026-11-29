@@ -37,6 +37,7 @@ export {
   onTrackText,
   progressBarPct,
   rateSummaryText,
+  targetChangeText,
   thisWeekText,
 } from './format';
 export { todayKey as goalTodayKey } from './dates';
@@ -58,6 +59,7 @@ export {
 export { GoalsOverview } from './components/GoalsOverview';
 export { GoalCreateFlow } from './components/GoalCreateFlow';
 export { GoalDetailSheet } from './components/GoalDetailSheet';
+export { GoalEditSheet } from './components/GoalEditSheet';
 export {
   FlowStepHeader,
   GoalProgressBar,

@@ -3176,6 +3176,10 @@ export type Database = {
         Args: { p_season_id: string; p_starts_on?: string; p_user_id: string };
         Returns: undefined;
       };
+      adjust_season_goal: {
+        Args: { p_goal_id: string; p_min_value: number; p_target_value: number };
+        Returns: undefined;
+      };
       adopt_habit: {
         Args: { p_def: Json; p_source_id: string; p_valid_from: string };
         Returns: string;
@@ -3451,6 +3455,9 @@ export type Database = {
         Args: { p_goal_id: string };
         Returns: {
           on_date: string;
+          target_after: number;
+          target_before: number;
+          target_change: boolean;
           value: number;
           waypoint: boolean;
         }[];
@@ -3588,6 +3595,7 @@ export type Database = {
           week_count: number;
           week_number: number;
           weigh_weekly: boolean;
+          window_open_until: string;
         }[];
       };
       group_training_days: {
@@ -3885,6 +3893,14 @@ export type Database = {
           season_name: string;
         }[];
       };
+      season_goal_adjustments: {
+        Args: { p_season_id: string };
+        Returns: {
+          goal_id: string;
+          on_date: string;
+          user_id: string;
+        }[];
+      };
       season_habit_weeks: {
         Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
         Returns: {
@@ -3951,6 +3967,27 @@ export type Database = {
           goal_progress_pct: number;
           on_date: string;
           user_id: string;
+        }[];
+      };
+      season_stage_recap: {
+        Args: { p_season_id: string; p_stage: number; p_time_zone?: string; p_user_id: string };
+        Returns: {
+          goal_id: string;
+          habit_count: number;
+          habit_quota_pct: number;
+          kind: string;
+          metric: string;
+          metric_label: string;
+          reached: boolean;
+          reference_label: string;
+          reps: number;
+          stage_target: number;
+          status: string;
+          unit: string;
+          value: number;
+          values_hidden: boolean;
+          weeks_counted: number;
+          weeks_met: number;
         }[];
       };
       season_stages: {

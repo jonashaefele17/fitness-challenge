@@ -1,3 +1,4 @@
+import { formatGoalNumber, formatGoalValue } from '@/features/goals';
 import { frequencyText, ruleText } from '@/features/habits';
 import { daysBetween } from './season';
 import type {
@@ -7,7 +8,9 @@ import type {
   SeasonHabit,
   SeasonOverviewRow,
   SeasonPhase,
+  SeasonRecapGoal,
   SeasonRules,
+  SeasonStageRecap,
 } from './types';
 
 const PHASE_LABELS: Record<SeasonPhase, string> = {
@@ -46,6 +49,50 @@ export function seasonStageText(
 ): string | null {
   if (season.stageNumber === null || season.stageEndsOn === null) return null;
   return `Etappe ${String(season.stageNumber)} von ${String(season.stageCount)} · bis ${shortDayText(season.stageEndsOn)}`;
+}
+
+/** How long my adjustment window stays open: "noch 3 Tage", "noch 2 Tage", "nur noch heute". */
+export function seasonWindowText(openUntil: string, today: string): string {
+  const left = daysBetween(today, openUntil) + 1;
+  return left <= 1 ? 'nur noch heute' : `noch ${String(left)} Tage`;
+}
+
+/**
+ * The recap card's title: "Etappe 1 geschafft" when a stage target was reached, else
+ * (friendly, no shaming) "Etappe 1 beendet".
+ */
+export function stageRecapTitle(stage: number, recap: Pick<SeasonStageRecap, 'goals'>): string {
+  const reached = recap.goals.some((goal) => goal.reached === true);
+  return `Etappe ${String(stage)} ${reached ? 'geschafft' : 'beendet'}`;
+}
+
+/** A goal's state in the recap: "erreicht", "nicht erreicht", "noch kein Stand". */
+export function stageRecapState(goal: Pick<SeasonRecapGoal, 'reached'>): string {
+  if (goal.reached === null) return 'noch kein Stand';
+  return goal.reached ? 'erreicht' : 'nicht erreicht';
+}
+
+/**
+ * A goal's figures in the recap, when they are not hidden: levels "Stand 82,9 ·
+ * Etappenziel 83,4 kg" (the value at the stage's end and the stage target), trainings "2 von
+ * 4 Wochen"; null otherwise.
+ */
+export function stageRecapFigures(
+  goal: Pick<SeasonRecapGoal, 'unit' | 'reps' | 'stageTarget' | 'value' | 'valuesHidden' | 'weeks'>,
+): string | null {
+  if (goal.weeks) {
+    return `${String(goal.weeks.met)} von ${String(goal.weeks.counted)} ${
+      goal.weeks.counted === 1 ? 'Woche' : 'Wochen'
+    }`;
+  }
+  if (goal.valuesHidden || goal.value === null || goal.stageTarget === null) return null;
+  // Without "bei 5 Wdh." – the line has to fit at 375 px.
+  return `Stand ${formatGoalNumber(goal.value, goal.unit)} · Etappenziel ${formatGoalValue(goal.stageTarget, goal.unit)}`;
+}
+
+/** The habits' line in the recap: "Habits 79 %" ("–" while nothing counted). */
+export function stageRecapHabitsText(habits: NonNullable<SeasonStageRecap['habits']>): string {
+  return `Habits ${habits.quotaPct === null ? '–' : `${String(Math.round(habits.quotaPct))} %`}`;
 }
 
 /**
@@ -148,6 +195,8 @@ const ERROR_TEXTS: Record<string, string> = {
   season_habit_not_locked: 'Die Regel ist noch nicht fest – die Person kann sie selbst ändern.',
   season_habit_not_found: 'Dieses Habit gehört nicht mehr zur Saison.',
   habit_not_found: 'Dieses Habit gibt es nicht mehr.',
+  season_window_closed: 'Das Anpassungsfenster ist zu – Änderungen nur durch den Admin.',
+  season_habit_change_before_stage: 'Eine neue Regel gilt frühestens ab Beginn der Etappe.',
 };
 
 /** German text for an error from the season functions; null for an unknown one. */

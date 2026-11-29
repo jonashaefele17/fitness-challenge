@@ -16,8 +16,8 @@ import { Avatar, ColorPicker, useMyProfile, useSetMyColor } from '@/features/pro
 import {
   myGoalIds,
   SeasonBlock,
-  seasonGoalFrame,
   useCurrentSeason,
+  useSeasonGoalFrame,
   useSeasonGoalLinks,
 } from '@/features/seasons';
 import { MyExercises, TrainingSettings, useHomeStudio, usePlaces } from '@/features/training';
@@ -189,7 +189,8 @@ function GoalsWithSeason({
   const season = useCurrentSeason().data ?? null;
   const links = useSeasonGoalLinks(season?.id ?? null).data ?? [];
   const mine = myGoalIds(links, userId);
-  const frame = season ? seasonGoalFrame(season) : null;
+  // Inside my adjustment window the frame opens target and minimum (saved by the season).
+  const frame = useSeasonGoalFrame(season);
   const comments = (goal: Goal) => (
     <GoalComments goal={goal} groupId={groupId} defaultOpen={goal.id === threadGoalId} />
   );

@@ -41,6 +41,8 @@ export function GoalEditSheet({
   onOpenChange,
   onSave,
   periodFixed = false,
+  title = 'Ziel bearbeiten',
+  valuesNote,
 }: {
   goal: Goal;
   open: boolean;
@@ -48,6 +50,12 @@ export function GoalEditSheet({
   onSave: (input: UpdateGoalInput) => void;
   /** Period and visibility come from a frame (a season): only the values change here. */
   periodFixed?: boolean;
+  title?: string;
+  /**
+   * From when new values apply, in place of "ab heute" (a frame's adjustment, e.g. "from
+   * this stage on"); shown always.
+   */
+  valuesNote?: string;
 }) {
   const [today] = useState(todayKey);
   const [draft, setDraft] = useState<Draft>(() => draftOf(goal));
@@ -80,13 +88,18 @@ export function GoalEditSheet({
       fullHeight
       open={open}
       onOpenChange={onOpenChange}
-      title="Ziel bearbeiten"
+      title={title}
       footer={
         <div className="flex flex-col gap-2">
-          {valuesChanged && goal.startsOn < today && (
-            <p className="text-center text-footnote text-text-muted">
-              Neue Werte gelten ab heute – vergangene Wochen zählen nach den alten.
-            </p>
+          {valuesNote ? (
+            <p className="text-center text-footnote text-text-muted">{valuesNote}</p>
+          ) : (
+            valuesChanged &&
+            goal.startsOn < today && (
+              <p className="text-center text-footnote text-text-muted">
+                Neue Werte gelten ab heute – vergangene Wochen zählen nach den alten.
+              </p>
+            )
           )}
           <Button
             size="lg"
@@ -150,7 +163,9 @@ export function GoalEditSheet({
         </div>
         {periodFixed ? (
           <p className="text-footnote text-text-muted">
-            Zeitraum und Sichtbarkeit gibt die Saison vor.
+            {valuesNote
+              ? 'Startwert, Zeitraum und Sichtbarkeit bleiben, wie sie sind.'
+              : 'Zeitraum und Sichtbarkeit gibt die Saison vor.'}
           </p>
         ) : (
           <>

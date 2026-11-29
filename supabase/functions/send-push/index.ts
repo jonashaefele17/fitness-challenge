@@ -85,6 +85,8 @@ function describe(item: PushItem): string {
       return 'Morgen startet die Saison';
     case 'season_started':
       return 'Die Saison läuft';
+    case 'season_stage_started':
+      return 'Neue Etappe – Zeit zum Anpassen';
     case 'season_goal_corrected':
       return 'hat dein Saisonziel korrigiert';
     case 'comment':

@@ -52,8 +52,9 @@ import {
   seasonHabitRuleText,
   seasonRulesLines,
   seasonWeekText,
+  shortDayText,
 } from '../format';
-import { canEditMySeasonGoals, canMarkReady, readyLocks } from '../season';
+import { canEditMySeasonGoals, canMarkReady, readyLocks, startWindowUntil } from '../season';
 import {
   linkableGoals,
   myGoalIds,
@@ -384,9 +385,9 @@ function FrameStep({
         </div>
       </FieldGroup>
       <p className="text-footnote text-text-muted">
-        {readyLocks(season)
+        {readyLocks(season, today)
           ? `${season.me?.lateEntry ? '' : 'Die Saison läuft schon – deine Ziele gelten trotzdem ab dem Saisonstart. '}Alles hier wird sofort gespeichert. Du kannst jederzeit aufhören und später weitermachen – bis du auf „Bereit“ tippst, bleibt alles änderbar. Pflicht ist nur das Trainingsziel.`
-          : 'Alles hier wird sofort gespeichert. Du kannst jederzeit aufhören und später weitermachen – bis zum Start bleibt alles änderbar. Pflicht ist nur das Trainingsziel.'}
+          : `Alles hier wird sofort gespeichert. Du kannst jederzeit aufhören und später weitermachen – bis ${shortDayText(startWindowUntil(season))} bleibt alles änderbar. Pflicht ist nur das Trainingsziel.`}
       </p>
     </Screen>
   );
@@ -932,7 +933,8 @@ function SummaryStep({
   const isReady = season.me?.readyAt != null;
   const editable = canEditMySeasonGoals(season);
   // Late entrants and those catching up: "Bereit" locks the goals at once (no undo).
-  const locksNow = readyLocks(season);
+  const [today] = useState(goalTodayKey);
+  const locksNow = readyLocks(season, today);
 
   function setReady(value: boolean) {
     // A promise: the flow closes right away, the answer still has to reach the toast.
@@ -1051,7 +1053,8 @@ function SummaryStep({
       {missing && <p className="text-footnote text-danger">{missing}</p>}
       {!locksNow && editable && (
         <p className="text-footnote text-text-muted">
-          Bis zum Start kannst du alles noch ändern. Am Start werden die Ziele festgeschrieben.
+          Bis {shortDayText(startWindowUntil(season))} kannst du alles noch ändern, also auch an den
+          ersten drei Tagen der Saison. Danach sind die Ziele festgeschrieben.
         </p>
       )}
     </Screen>

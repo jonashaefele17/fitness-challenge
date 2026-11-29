@@ -128,7 +128,7 @@ function SeasonLine({
     }
   } else if (event.type === 'season_started') {
     title = cancelled ? `Saison ${name} abgesagt` : `${name} hat begonnen`;
-    if (!cancelled) detail = 'Die Saisonziele sind jetzt festgeschrieben.';
+    if (!cancelled) detail = 'Die ersten drei Tage bleiben die Saisonziele noch änderbar.';
   } else if (event.type === 'season_habit_changed') {
     const habitName = field(event.data, 'name');
     const stage = field(event.data, 'stage');

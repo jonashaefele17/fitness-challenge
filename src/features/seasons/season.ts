@@ -117,7 +117,8 @@ export function currentSeason(seasons: readonly Season[]): Season | null {
 
 /**
  * Whether I can still set goals for the season: my goals are not locked (the database's
- * rule: locked once the season has started and I am ready; late entrants once ready), and
+ * rule: locked once the season's start window is over and I am ready; late entrants once
+ * ready), and
  * the setup is open or the season runs (catching up when I missed the start).
  */
 export function canEditMySeasonGoals(season: Season): boolean {
@@ -146,9 +147,34 @@ export function catchingUp(season: Season): boolean {
   );
 }
 
-/** Whether "Bereit" locks my goals at once (the season runs, or I entered late). */
-export function readyLocks(season: Pick<Season, 'phase' | 'me'>): boolean {
-  return (season.me?.lateEntry ?? false) || season.phase === 'running';
+/**
+ * The last day of the season's start window: its first 3 days (at most up to its end) stay
+ * open like the setup. Keep in sync with private.season_member_locked.
+ */
+export function startWindowUntil(season: Pick<Season, 'startsOn' | 'endsOn'>): string {
+  const day = addGoalDays(season.startsOn, 2);
+  return day < season.endsOn ? day : season.endsOn;
+}
+
+/** Whether the season runs and is still in its start window on a day. */
+export function inStartWindow(
+  season: Pick<Season, 'phase' | 'startsOn' | 'endsOn'>,
+  today: string,
+): boolean {
+  return season.phase === 'running' && today <= startWindowUntil(season);
+}
+
+/**
+ * Whether "Bereit" locks my goals at once: I entered late, or the season runs and its start
+ * window is over.
+ */
+export function readyLocks(
+  season: Pick<Season, 'phase' | 'me' | 'startsOn' | 'endsOn'>,
+  today: string,
+): boolean {
+  return (
+    (season.me?.lateEntry ?? false) || (season.phase === 'running' && !inStartWindow(season, today))
+  );
 }
 
 /** How a new season shows until the database has computed it (optimistic create). */
@@ -246,7 +272,7 @@ export function seasonUpdateOf(season: Season): UpdateSeasonInput {
 }
 
 /** A season with my ready state changed (optimistic). */
-export function applyReady(season: Season, ready: boolean, now: string): Season {
+export function applyReady(season: Season, ready: boolean, now: string, today: string): Season {
   if (!season.me) return season;
   const wasReady = season.me.readyAt !== null;
   return {
@@ -255,8 +281,8 @@ export function applyReady(season: Season, ready: boolean, now: string): Season 
     me: {
       ...season.me,
       readyAt: ready ? (season.me.readyAt ?? now) : null,
-      // Ready locks once the season runs (catching up) and for a late entrant.
-      locked: season.me.locked || (ready && readyLocks(season)),
+      // Ready locks once the start window is over (catching up) and for a late entrant.
+      locked: season.me.locked || (ready && readyLocks(season, today)),
     },
   };
 }

@@ -13,7 +13,9 @@ import {
   hasStrengthComparison,
   meFirst,
   missingMetrics,
+  inStartWindow,
   readyLocks,
+  startWindowUntil,
   seasonGoalsByPerson,
   seasonPhase,
   seasonStageOn,
@@ -205,11 +207,11 @@ describe('setup state', () => {
   });
 
   it('marks ready optimistically; a late entrant locks', () => {
-    const ready = applyReady(season(), true, '2026-12-03T08:00:00Z');
+    const ready = applyReady(season(), true, '2026-12-03T08:00:00Z', '2026-12-03');
     expect(ready.me?.readyAt).toBe('2026-12-03T08:00:00Z');
     expect(ready.readyCount).toBe(1);
     expect(ready.me?.locked).toBe(false);
-    expect(applyReady(ready, false, 'x').readyCount).toBe(0);
+    expect(applyReady(ready, false, 'x', '2026-12-03').readyCount).toBe(0);
     const late = season({
       me: {
         startsOn: '2026-12-20',
@@ -220,10 +222,10 @@ describe('setup state', () => {
         windowOpenUntil: null,
       },
     });
-    expect(applyReady(late, true, 'now').me?.locked).toBe(true);
-    expect(readyLocks(late)).toBe(true);
-    expect(readyLocks(season())).toBe(false);
-    // Catching up after the start: ready locks at once.
+    expect(applyReady(late, true, 'now', '2026-12-21').me?.locked).toBe(true);
+    expect(readyLocks(late, '2026-12-21')).toBe(true);
+    expect(readyLocks(season(), '2026-12-03')).toBe(false);
+    // Catching up after the start window: ready locks at once.
     const catchUp = season({
       phase: 'running',
       me: {
@@ -235,8 +237,15 @@ describe('setup state', () => {
         windowOpenUntil: null,
       },
     });
-    expect(readyLocks(catchUp)).toBe(true);
-    expect(applyReady(catchUp, true, 'now').me?.locked).toBe(true);
+    expect(readyLocks(catchUp, '2026-12-10')).toBe(true);
+    expect(applyReady(catchUp, true, 'now', '2026-12-10').me?.locked).toBe(true);
+    // The start window (the first 3 days) stays open like the setup.
+    expect(startWindowUntil(catchUp)).toBe('2026-12-09');
+    expect(inStartWindow(catchUp, '2026-12-09')).toBe(true);
+    expect(inStartWindow(catchUp, '2026-12-10')).toBe(false);
+    expect(readyLocks(catchUp, '2026-12-09')).toBe(false);
+    expect(applyReady(catchUp, true, 'now', '2026-12-07').me?.locked).toBe(false);
+    expect(startWindowUntil({ startsOn: '2026-12-07', endsOn: '2026-12-08' })).toBe('2026-12-08');
   });
 
   it('knows which required metrics are still missing', () => {

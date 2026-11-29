@@ -16,7 +16,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(114);
+select plan(118);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -335,11 +335,42 @@ update public.goal_versions set valid_from = tests.today()
  where goal_id in ('90000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000002');
 set local role authenticated;
 
+-- The start window: days 1–3 stay open like the setup.
 select tests.login('22222222-2222-4222-8222-222222222222');
+select results_eq(
+  $$select phase, week_number, my_ready_at is not null, my_locked
+      from public.group_seasons('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tests.today())$$,
+  $$values ('running'::text, 1, true, false)$$,
+  'start day: running, ready, but not locked yet (start window)');
+select lives_ok(
+  $$select public.set_season_ready('5e000000-0000-4000-8000-000000000001', false)$$,
+  'in the start window "Bereit" can be taken back');
+select lives_ok(
+  $$select public.set_season_ready('5e000000-0000-4000-8000-000000000001', true)$$,
+  'and set again');
+reset role;
+update public.seasons set setup_opens_on = tests.today() - 2, starts_on = tests.today() - 2
+ where id = '5e000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select results_eq(
+  $$select my_locked
+      from public.group_seasons('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tests.today())$$,
+  $$values (false)$$, 'day 3: still open');
+reset role;
+-- Day 4 (the season and its goals began 3 days ago): the lock holds.
+update public.seasons set setup_opens_on = tests.today() - 3, starts_on = tests.today() - 3
+ where id = '5e000000-0000-4000-8000-000000000001';
+update public.season_members set starts_on = tests.today() - 3
+ where season_id = '5e000000-0000-4000-8000-000000000001';
+update public.goals set starts_on = tests.today() - 3
+ where id in ('90000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000002');
+update public.goal_versions set valid_from = tests.today() - 3
+ where goal_id in ('90000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000002');
+set local role authenticated;
 select results_eq(
   $$select phase, week_number, my_locked
       from public.group_seasons('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tests.today())$$,
-  $$values ('running'::text, 1, true)$$, 'running, week 1, my goals locked');
+  $$values ('running'::text, 1, true)$$, 'running, week 1, day 4: my goals locked');
 select throws_ok(
   $$select public.update_goal('90000000-0000-4000-8000-000000000001', tests.today(),
       tests.today() + 90, null, 1, 2, 'shared')$$,
@@ -394,7 +425,7 @@ reset role;
 select results_eq(
   $$select valid_from, min_value, target_value from public.goal_versions
      where goal_id = '90000000-0000-4000-8000-000000000001'$$,
-  $$values (tests.today(), 2.00::numeric, 5.00::numeric)$$,
+  $$values (tests.today() - 3, 2.00::numeric, 5.00::numeric)$$,
   'the correction applies from the goal''s start');
 select results_eq(
   $$select fe.actor_id, fe.target_type, fe.target_id, fe.data ->> 'ownerId', fe.data ? 'target',
@@ -421,7 +452,7 @@ select throws_ok(
   '22023', 'season_started', 'after the start the period cannot change');
 select lives_ok(
   $$select public.update_season('5e000000-0000-4000-8000-000000000001', 'Winter 26/27',
-      tests.today(), tests.today() + 90, tests.today(), true, 4, '{trainings_per_week}')$$,
+      tests.today() - 3, tests.today() + 90, tests.today() - 3, true, 4, '{trainings_per_week}')$$,
   'but the name can');
 
 -- ---------------------------------------------------------------------------
@@ -533,8 +564,8 @@ set local role authenticated;
 select tests.login('33333333-3333-4333-8333-333333333333');
 select results_eq(
   $$select on_date, kind, season_id from public.season_day_markers(
-      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tests.today() - 1, tests.today() + 100)$$,
-  $$values (tests.today(), 'season_start'::text, '5e000000-0000-4000-8000-000000000001'::uuid),
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', tests.today() - 4, tests.today() + 100)$$,
+  $$values (tests.today() - 3, 'season_start'::text, '5e000000-0000-4000-8000-000000000001'::uuid),
            (tests.today() + 90, 'season_end'::text, '5e000000-0000-4000-8000-000000000001'::uuid)$$,
   'the group markers: season start and end');
 select is((select count(*)::integer from public.season_day_markers(
@@ -602,17 +633,17 @@ select public.create_goal('90000000-0000-4000-8000-000000000005', 'trainings_per
   tests.today(), tests.today() + 30, null, 2, 3);
 select public.link_season_goal('5e000000-0000-4000-8000-000000000003', '90000000-0000-4000-8000-000000000005');
 
--- The start, two days ago: the goals linked before it.
+-- The start, three days ago (day 4, after the start window): the goals linked before it.
 reset role;
-update public.seasons set setup_opens_on = tests.today() - 5, starts_on = tests.today() - 2
+update public.seasons set setup_opens_on = tests.today() - 6, starts_on = tests.today() - 3
  where id = '5e000000-0000-4000-8000-000000000003';
-update public.season_members set starts_on = tests.today() - 2
+update public.season_members set starts_on = tests.today() - 3
  where season_id = '5e000000-0000-4000-8000-000000000003';
-update public.goals set starts_on = tests.today() - 2
+update public.goals set starts_on = tests.today() - 3
  where id in ('90000000-0000-4000-8000-000000000005', '90000000-0000-4000-8000-000000000006');
-update public.goal_versions set valid_from = tests.today() - 2
+update public.goal_versions set valid_from = tests.today() - 3
  where goal_id in ('90000000-0000-4000-8000-000000000005', '90000000-0000-4000-8000-000000000006');
-update public.season_goals set created_at = tests.at(tests.today() - 3, '12:00')
+update public.season_goals set created_at = tests.at(tests.today() - 4, '12:00')
  where season_id = '5e000000-0000-4000-8000-000000000003';
 set local role authenticated;
 
@@ -624,7 +655,7 @@ select results_eq(
   $$values ('running'::text, null::timestamptz, true)$$,
   'complete before the start but never "Bereit": locked from the start day, before any job');
 select throws_ok(
-  $$select public.update_goal('90000000-0000-4000-8000-000000000005', tests.today() - 2,
+  $$select public.update_goal('90000000-0000-4000-8000-000000000005', tests.today() - 3,
       tests.today() + 90, null, 1, 2, 'shared')$$,
   '42501', 'season_goal_locked', 'so the goal can no longer change');
 select tests.login('33333333-3333-4333-8333-333333333333');
@@ -649,8 +680,8 @@ select results_eq(
   $$select recipient_id, data ->> 'preview' from public.notifications
      where event = 'season_started' and target_id = '5e000000-0000-4000-8000-000000000003'
      order by recipient_id$$,
-  $$values ('11111111-1111-4111-8111-111111111111'::uuid, 'Sommer · Deine Ziele sind jetzt festgeschrieben'::text),
-           ('22222222-2222-4222-8222-222222222222'::uuid, 'Sommer · Deine Ziele sind jetzt festgeschrieben'::text),
+  $$values ('11111111-1111-4111-8111-111111111111'::uuid, format('Sommer läuft · Ziele bis %s noch änderbar', to_char(tests.today() - 1, 'DD.MM.'))),
+           ('22222222-2222-4222-8222-222222222222'::uuid, format('Sommer läuft · Ziele bis %s noch änderbar', to_char(tests.today() - 1, 'DD.MM.'))),
            ('33333333-3333-4333-8333-333333333333'::uuid, 'Sommer läuft · Richte jetzt deine Ziele ein'::text)$$,
   'the start push: "festgeschrieben" to the ready ones, "einrichten" to the one catching up');
 set local role authenticated;
@@ -670,11 +701,11 @@ select lives_ok(
   'catching up: a goal linked after the start');
 select results_eq(
   $$select starts_on, ends_on from public.goals where id = '90000000-0000-4000-8000-000000000009'$$,
-  $$values (tests.today() - 2, tests.today() + 90)$$,
+  $$values (tests.today() - 3, tests.today() + 90)$$,
   'with the season''s period (the start stays the season''s start)');
 select lives_ok(
-  $$select public.update_goal('90000000-0000-4000-8000-000000000009', tests.today() - 2,
-      tests.today() + 90, null, 2, 4, 'shared', tests.today() - 2)$$,
+  $$select public.update_goal('90000000-0000-4000-8000-000000000009', tests.today() - 3,
+      tests.today() + 90, null, 2, 4, 'shared', tests.today() - 3)$$,
   'changeable until ready');
 select lives_ok(
   $$select public.set_season_ready('5e000000-0000-4000-8000-000000000003', true)$$,
@@ -685,7 +716,7 @@ select results_eq(
      where id = '5e000000-0000-4000-8000-000000000003'$$,
   $$values (true, true)$$, 'then locked');
 select throws_ok(
-  $$select public.update_goal('90000000-0000-4000-8000-000000000009', tests.today() - 2,
+  $$select public.update_goal('90000000-0000-4000-8000-000000000009', tests.today() - 3,
       tests.today() + 90, null, 2, 5, 'shared')$$,
   '42501', 'season_goal_locked', 'the goal can no longer change');
 select throws_ok(

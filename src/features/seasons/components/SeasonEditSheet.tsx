@@ -250,8 +250,9 @@ export function SeasonEditSheet({
                   />
                 </ul>
                 <p className="text-footnote text-text-muted">
-                  Ab „Einrichten“ setzen alle ihre Ziele. Am Start werden sie festgeschrieben – wer
-                  bis dahin nicht fertig ist, richtet danach ein, fest ab „Bereit“.
+                  Ab „Einrichten“ setzen alle ihre Ziele. Nach den ersten drei Tagen der Saison
+                  werden sie festgeschrieben – wer bis dahin nicht fertig ist, richtet danach ein,
+                  fest ab „Bereit“.
                 </p>
               </FieldGroup>
 

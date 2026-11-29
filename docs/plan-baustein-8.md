@@ -2,7 +2,7 @@
 
 Branch: `feat/goals-seasons`. Grundlage: Konzept (Version 1.48) – „Ziele, Saisons und Vergleich“, „Besondere Tage im Kalender“, „Datenmodell“ (Ziele & Saisons).
 
-Stand: Plan mit Jonas abgestimmt am 27.11.2026; 8a, 8b, der 8b-Nachtrag (Habits in der Saison) und 8c (Vergleich) gebaut; Staging-Test offen. Gebaut wird Etappe für Etappe, jeweils mit Test auf Staging.
+Stand: Plan mit Jonas abgestimmt am 27.11.2026; 8a, 8b, der 8b-Nachtrag (Habits in der Saison), 8c (Vergleich) und 8e (Etappen) gebaut; Staging-Test offen. Offen bleibt nur 8d (während der ersten Saison). Gebaut wird Etappe für Etappe, jeweils mit Test auf Staging.
 
 ## Worum es geht
 
@@ -229,7 +229,7 @@ Jede Etappe ist für sich nutzbar und wird einzeln auf Staging getestet. Umfang:
 - Übergang: Rückschau pro Ziel (verlängern / steigern / beenden) als Entwurf der nächsten Saison.
 - Saison-Archiv im Gruppe-Tab.
 
-### 8e – Etappen (Plan vom 28.11.2026, mit Jonas abgestimmt; noch nicht gebaut)
+### 8e – Etappen (Plan vom 28.11.2026, mit Jonas abgestimmt; alle drei Etappen gebaut am 29.11.2026, Staging-Test offen)
 
 **Wozu:** Über 6 Monate wäre ein falsch gesetztes Ziel monatelang tot. Etappen teilen die Saison in Abschnitte mit einem greifbaren Zwischenziel und einem kurzen Fenster zum Nachjustieren. Gebaut wird jetzt; was sich im Betrieb als unpassend zeigt, wird nachgebessert.
 
@@ -284,6 +284,29 @@ Jede Etappe ist für sich nutzbar und wird einzeln auf Staging getestet. Umfang:
 3. **8e-3 Eigene Etappenziele:** die Zeile im Zieldetail mit der Liste der Etappen.
 
 Umfang: 8e-1 mittel bis groß (die Ziellinie ist der Kern), 8e-2 mittel, 8e-3 klein bis mittel.
+
+**Stand 8e – so gebaut (29.11.2026)**
+
+- Etappenlänge im Admin-Blatt: 2 · 4 · 6 · 8 Wochen, Standard 4, fest ab dem Start. Der Saison-Block zeigt „Etappe 2 von 6 · bis 19.12.“ als eigene Zeile.
+- Zielkarte und Zieldetail: „Etappe 2 von 6 · bis 19.12.: 82,9 kg“, beim Trainingsziel „· 3× pro Woche“; bei fremden Zielen ohne Freigabe ohne Wert. Kleine Striche auf der Zeitachse markieren die Etappengrenzen (Zieldiagramm, Übersicht, Kraft).
+- Die Ziellinie knickt bei jeder Zieländerung, auch bei privaten Zielen und bei einer Korrektur durch den Admin.
+- Anpassungsfenster: Tage 1 bis 3 jeder Etappe ab der zweiten. Zeile „Ziele anpassen · Noch 3 Tage“ im Saison-Block; im Zieldetail der Knopf „Ziel anpassen“. Änderbar sind nur Ziel und Mindestziel, gültig ab Etappenbeginn, mit „Rückgängig“.
+- Habits im Fenster: Die neue Regel gilt ab dem Tag der Änderung (nicht rückwirkend ab Etappenbeginn), damit schon beantwortete Tage ihre Regel behalten.
+- Feed: „… hat ein Saisonziel angepasst · Körpergewicht · ab Etappe 2“ (einmal pro Ziel und Fenster, ohne Werte; bleibt auch nach „Rückgängig“ stehen). Mitteilung zum Etappenbeginn ab 7 Uhr: „Neue Etappe – Zeit zum Anpassen“.
+- Etappen-Rückblick am Tag nach dem Etappenende: „Etappe 1 geschafft“, sobald mindestens ein Etappenziel erreicht ist, sonst „Etappe 1 beendet“; je Ziel „erreicht“ / „nicht erreicht“, dazu die Habit-Quote. Auch für die letzte Etappe. Wer weder Saisonziel noch Saison-Habit hat, bekommt keine Karte.
+- Marken: ein kleiner Ring im Zieldiagramm und auf der Linie in der Übersicht, wo ein Ziel angepasst wurde (auch nach einer Admin-Korrektur).
+- Eigene Etappenziele: Zeile „Etappenziele selbst festlegen“ im Zieldetail (Ich → Ziele und im Setup-Schritt „Weitere Ziele“). Liste der Etappen, vergangene sind fest, jede kommende einzeln überschreibbar, „Zurück auf automatisch“. Außerhalb von Setup und Fenster nur lesbar.
+- Ändert man im Fenster das Ziel und hat eigene Etappenziele: Auswahl „Neu aufteilen“ / „Meine Etappenziele behalten“; die App nennt, welche Etappen neu aufgeteilt wurden.
+- Die Vergangenheit bleibt stehen: Vor einer Änderung im Fenster hält die App den Stand der Linie am Ende der vorigen Etappe fest; in der Liste erscheint das als „vorbei“.
+- Verschiebt der Admin vor dem Start die Saison oder ändert die Etappenlänge, entfallen eigene Etappenziele, die nicht mehr auf einem Etappenende liegen.
+
+**Beim Staging-Test von 8e prüfen**
+
+- Neue Migrationen: `20261207100000` bis `20261209100100` (sechs Dateien); die Push-Funktion wird mit ausgerollt.
+- Saison mit kurzen Etappen (2 Wochen) anlegen: Etappenzeile im Saison-Block und in den Zielkarten.
+- Ein privates Ziel ändern: knickt die Linie im Diagramm, ohne zu springen?
+- Eigene Etappenziele im Setup setzen: Passt die Liste, sind die Räder brauchbar?
+- Das Fenster lässt sich auf Staging nur testen, wenn eine Saison in ihrer zweiten Etappe ist – am einfachsten zusammen ansehen, sobald es in der ersten echten Saison so weit ist.
 
 **Nicht in 8e**
 

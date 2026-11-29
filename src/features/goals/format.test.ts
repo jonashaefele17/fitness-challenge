@@ -11,8 +11,54 @@ import {
   onTrackText,
   progressBarPct,
   rateSummaryText,
+  stageTargetText,
   thisWeekText,
 } from './format';
+
+describe('stageTargetText', () => {
+  const stage = { label: 'Etappe 2 von 6 · bis 24.12.', endsOn: '2026-12-24' };
+  const weight = {
+    metric: 'body_weight',
+    metricKind: 'level' as const,
+    unit: 'kg' as const,
+    reps: null,
+    targetValue: 80,
+  };
+  const knots = [
+    { onDate: '2026-12-01', value: 85 },
+    { onDate: '2026-12-31', value: 78 },
+  ];
+
+  it('levels: the line on the stage end', () => {
+    expect(stageTargetText(weight, stage, knots)).toBe('Etappe 2 von 6 · bis 24.12.: 79,6 kg');
+    expect(
+      stageTargetText({ ...weight, metric: 'exercise_best', reps: 5 }, stage, [
+        { onDate: '2026-12-01', value: 100 },
+        { onDate: '2026-12-31', value: 110 },
+      ]),
+    ).toBe('Etappe 2 von 6 · bis 24.12.: 107,7 kg bei 5 Wdh.');
+  });
+
+  it('without the values (hidden) just the stage', () => {
+    expect(stageTargetText(weight, stage, null)).toBe('Etappe 2 von 6 · bis 24.12.');
+  });
+
+  it('trainings: the weekly target', () => {
+    expect(
+      stageTargetText(
+        {
+          metric: 'trainings_per_week',
+          metricKind: 'rate',
+          unit: 'per_week',
+          reps: null,
+          targetValue: 3,
+        },
+        stage,
+        null,
+      ),
+    ).toBe('Etappe 2 von 6 · bis 24.12. · 3× pro Woche');
+  });
+});
 
 describe('goal values', () => {
   it('formats each unit in German', () => {

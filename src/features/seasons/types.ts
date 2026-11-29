@@ -54,6 +54,12 @@ export interface Season {
   /** While running: week 1 … weekCount; null otherwise. */
   weekNumber: number | null;
   weekCount: number;
+  /** Stages of this many whole weeks from the start (2 … 8; the last may be shorter). */
+  stageWeeks: number;
+  /** While running: stage 1 … stageCount and its last day; null otherwise. */
+  stageNumber: number | null;
+  stageCount: number;
+  stageEndsOn: string | null;
   /** startsOn − today (negative once started). */
   daysUntilStart: number;
   /** endsOn − today (negative once ended). */
@@ -184,6 +190,15 @@ export interface CreateSeasonInput {
   checkinEveryWeeks: number | null;
   /** Left out: the default (trainings per week). */
   requiredMetrics?: string[];
+  /** Stage length in weeks (2 … 8). */
+  stageWeeks: number;
+}
+
+/** A stage of a season (computed: whole weeks from the start, the last may be shorter). */
+export interface SeasonStage {
+  number: number;
+  startsOn: string;
+  endsOn: string;
 }
 
 /** What useUpdateSeason takes: the full new state (after the start only the name may differ). */
@@ -196,6 +211,7 @@ export interface UpdateSeasonInput {
   weighWeekly: boolean;
   checkinEveryWeeks: number | null;
   requiredMetrics: string[];
+  stageWeeks: number;
 }
 
 /** What useAddSeasonParticipant takes. */

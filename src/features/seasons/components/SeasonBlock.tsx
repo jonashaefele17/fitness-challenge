@@ -11,6 +11,7 @@ import {
   seasonHabitEditText,
   seasonPhaseLabel,
   seasonRulesLines,
+  seasonStageText,
   seasonWeekText,
 } from '../format';
 import { canEditMySeasonGoals, catchingUp, setupPending } from '../season';
@@ -121,6 +122,8 @@ export function SeasonBlock({
 
   const live = season.phase !== 'ended' && season.phase !== 'cancelled';
   const rules = seasonRulesLines(season.rules, metricLabel);
+  // Its own line: next to the week and the countdown it would wrap at 375 px.
+  const stage = seasonStageText(season);
 
   return (
     <section
@@ -135,6 +138,7 @@ export function SeasonBlock({
         <p className="text-subhead text-text-muted tabular-nums">
           {seasonWeekText(season)} · {seasonCountdownText(season)}
         </p>
+        {stage && <p className="text-subhead text-text-muted tabular-nums">{stage}</p>}
         {rules.length > 0 && <p className="text-footnote text-text-subtle">{rules.join(' · ')}</p>}
         <MyState
           season={season}

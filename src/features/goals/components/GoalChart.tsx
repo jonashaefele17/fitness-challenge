@@ -1,14 +1,16 @@
 import { useState, type PointerEvent } from 'react';
 import { cn, useWidth } from '@/shared/lib';
-import { barChartScale, levelChartScale, nearestIndex, rateWeeks } from '../chart';
+import { barChartScale, levelChartScale, mondayOf, nearestIndex, rateWeeks } from '../chart';
 import { formatGoalNumber, formatGoalValue, goalPointStateText } from '../format';
-import { targetLine } from '../goal';
-import type { Goal, GoalHistoryPoint, GoalPointState } from '../types';
+import { lineKnots } from '../goal';
+import type { Goal, GoalHistoryPoint, GoalLinePoint, GoalPointState } from '../types';
 import { formatGoalDay } from '../view';
 
 // SVG geometry in px (HEIGHT matches the h-chart token; the chart measures its own width).
 const HEIGHT = 168;
 const BOX = { left: 40, right: 8, top: 10, bottom: 22 };
+/** Height of a stage tick above the plot's bottom. */
+const TICK = 6;
 
 function pickHandlers(xs: readonly number[], onPick: (index: number) => void) {
   const pick = (event: PointerEvent<SVGSVGElement>) => {
@@ -27,42 +29,92 @@ function pickHandlers(xs: readonly number[], onPick: (index: number) => void) {
   };
 }
 
-/** The course of a goal: levels against the line from start to target, rates per week. */
+/**
+ * The course of a goal: levels against the goal line, rates per week. marks: days on which a
+ * stage of the goal's frame begins, as fine ticks on the time axis.
+ */
 export function GoalChart({
   goal,
   points,
+  line = [],
+  marks = [],
   today,
 }: {
   goal: Goal;
   points: GoalHistoryPoint[];
+  /** Levels: the knots of the goal line (goal_line); empty: the straight line. */
+  line?: readonly GoalLinePoint[];
+  marks?: readonly string[];
   today: string;
 }) {
+  const inside = marks.filter((day) => day > goal.startsOn && day <= goal.endsOn);
   return goal.metricKind === 'level' ? (
-    <LevelChart goal={goal} points={points} today={today} />
+    <LevelChart goal={goal} points={points} line={line} marks={inside} today={today} />
   ) : (
-    <RateChart goal={goal} points={points} today={today} />
+    <RateChart goal={goal} points={points} marks={inside} today={today} />
+  );
+}
+
+/** Fine ticks at the bottom of the plot for stage starts (do not compete with the lines). */
+function StageTicks({ xs }: { xs: readonly number[] }) {
+  const bottom = HEIGHT - BOX.bottom;
+  return (
+    <g aria-hidden>
+      {xs.map((x) => (
+        <line
+          key={x}
+          x1={x}
+          x2={x}
+          y1={bottom - TICK}
+          y2={bottom + TICK / 2}
+          className="stroke-text-subtle"
+          strokeWidth={1}
+        />
+      ))}
+    </g>
   );
 }
 
 /**
- * Levels: the whole period wide; the straight line from start to target dashed, the
- * minimum as a quiet dotted line, the values as the accent line (with dots when there are
- * few). Tap or drag to read a day.
+ * Levels: the whole period wide; the goal line dashed (straight pieces through waypoints,
+ * a kink where the target changed), the minimum as a quiet dotted line, the values as the
+ * accent line (with dots when there are few). Tap or drag to read a day.
  */
 function LevelChart({
   goal,
   points,
+  line: knotsIn,
+  marks,
   today,
 }: {
   goal: Goal;
   points: GoalHistoryPoint[];
+  line: readonly GoalLinePoint[];
+  marks: readonly string[];
   today: string;
 }) {
   const [ref, width] = useWidth();
   const [picked, setPicked] = useState<number | null>(null);
   const shown = points.filter((p): p is GoalHistoryPoint & { value: number } => p.value !== null);
-  const scale = width > 0 ? levelChartScale(goal, shown, { width, height: HEIGHT, ...BOX }) : null;
-  const line = targetLine(goal);
+  const line = lineKnots(goal, knotsIn);
+  const scale =
+    width > 0
+      ? levelChartScale(
+          goal,
+          shown,
+          { width, height: HEIGHT, ...BOX },
+          (line ?? []).map((k) => k.value),
+        )
+      : null;
+  const linePath =
+    scale && line
+      ? line
+          .map(
+            (k, i) =>
+              `${i === 0 ? 'M' : 'L'}${String(scale.x(k.onDate))},${String(scale.y(k.value))}`,
+          )
+          .join(' ')
+      : '';
   const xs = scale ? shown.map((p) => scale.x(p.onDate)) : [];
   const pickedPoint = picked !== null ? shown[picked] : undefined;
   // A few values (check-ins, best sets) as dots; a daily course (weight) as a line only.
@@ -134,16 +186,16 @@ function LevelChart({
               />
             )}
             {line && (
-              <line
-                x1={scale.x(line[0].onDate)}
-                y1={scale.y(line[0].value)}
-                x2={scale.x(line[1].onDate)}
-                y2={scale.y(line[1].value)}
+              <path
+                d={linePath}
+                fill="none"
                 className="stroke-text-muted"
                 strokeWidth={1.5}
                 strokeDasharray="5 5"
+                strokeLinejoin="round"
               />
             )}
+            <StageTicks xs={marks.map((day) => scale.x(day))} />
             {today >= goal.startsOn && today <= goal.endsOn && (
               <line
                 x1={scale.x(today)}
@@ -190,7 +242,11 @@ function LevelChart({
           </svg>
         )}
       </div>
-      <Legend minimum={goal.minValue !== null} kind="level" />
+      <Legend
+        minimum={goal.minValue !== null}
+        stages={marks.length > 0 && scale !== null}
+        kind="level"
+      />
     </div>
   );
 }
@@ -212,10 +268,12 @@ const barClass: Record<GoalPointState, string> = {
 function RateChart({
   goal,
   points,
+  marks,
   today,
 }: {
   goal: Goal;
   points: GoalHistoryPoint[];
+  marks: readonly string[];
   today: string;
 }) {
   const [ref, width] = useWidth();
@@ -228,6 +286,15 @@ function RateChart({
   const base = HEIGHT - BOX.bottom;
   const first = weeks[0];
   const last = weeks.at(-1);
+  // A stage starts with a week: its tick sits in the gap before that week's bar.
+  const tickXs = scale
+    ? marks.flatMap((day) => {
+        const i = weeks.findIndex((w) => w.weekStart === mondayOf(day));
+        const bar = scale.bars[i];
+        const before = scale.bars[i - 1];
+        return bar && before ? [(before.x + before.width + bar.x) / 2] : [];
+      })
+    : [];
 
   function weekText(): string {
     if (!pickedWeek) return weeks.length > 0 ? 'Antippen für eine Woche' : '';
@@ -288,6 +355,7 @@ function RateChart({
               className="stroke-border"
               strokeWidth={1}
             />
+            <StageTicks xs={tickXs} />
 
             {weeks.map((week, i) => {
               const bar = scale.bars[i];
@@ -352,7 +420,7 @@ function RateChart({
           </svg>
         )}
       </div>
-      <Legend minimum={goal.minValue !== null} kind="rate" />
+      <Legend minimum={goal.minValue !== null} stages={tickXs.length > 0} kind="rate" />
     </div>
   );
 }
@@ -380,7 +448,15 @@ function AxisLabel({
 }
 
 /** What the lines mean (shapes, not colours). */
-function Legend({ minimum, kind }: { minimum: boolean; kind: 'level' | 'rate' }) {
+function Legend({
+  minimum,
+  stages,
+  kind,
+}: {
+  minimum: boolean;
+  stages: boolean;
+  kind: 'level' | 'rate';
+}) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-subtle">
       <span className="flex items-center gap-1.5">
@@ -412,6 +488,14 @@ function Legend({ minimum, kind }: { minimum: boolean; kind: 'level' | 'rate' })
             />
           </svg>
           Mindestziel
+        </span>
+      )}
+      {stages && (
+        <span className="flex items-center gap-1.5">
+          <svg aria-hidden width="8" height="10" className="overflow-visible">
+            <line x1={4} x2={4} y1={0} y2={10} className="stroke-text-subtle" strokeWidth={1} />
+          </svg>
+          Etappen
         </span>
       )}
     </p>

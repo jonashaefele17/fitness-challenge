@@ -836,6 +836,36 @@ export type Database = {
           },
         ];
       };
+      goal_waypoints: {
+        Row: {
+          created_at: string;
+          goal_id: string;
+          on_date: string;
+          value: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          goal_id: string;
+          on_date: string;
+          value: number;
+        };
+        Update: {
+          created_at?: string;
+          goal_id?: string;
+          on_date?: string;
+          value?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'goal_waypoints_goal_id_fkey';
+            columns: ['goal_id'];
+            isOneToOne: false;
+            referencedRelation: 'goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       goals: {
         Row: {
           archived_at: string | null;
@@ -2491,6 +2521,7 @@ export type Database = {
           name: string;
           required_metrics: string[];
           setup_opens_on: string;
+          stage_weeks: number;
           starts_on: string;
           time_zone: string;
           updated_at: string;
@@ -2508,6 +2539,7 @@ export type Database = {
           name: string;
           required_metrics?: string[];
           setup_opens_on: string;
+          stage_weeks?: number;
           starts_on: string;
           time_zone?: string;
           updated_at?: string;
@@ -2524,6 +2556,7 @@ export type Database = {
           name?: string;
           required_metrics?: string[];
           setup_opens_on?: string;
+          stage_weeks?: number;
           starts_on?: string;
           time_zone?: string;
           updated_at?: string;
@@ -3271,6 +3304,7 @@ export type Database = {
           p_participants?: string[];
           p_required_metrics?: string[];
           p_setup_opens_on?: string;
+          p_stage_weeks?: number;
           p_starts_on: string;
           p_weigh_weekly?: boolean;
         };
@@ -3413,6 +3447,14 @@ export type Database = {
           value: number;
         }[];
       };
+      goal_line: {
+        Args: { p_goal_id: string };
+        Returns: {
+          on_date: string;
+          value: number;
+          waypoint: boolean;
+        }[];
+      };
       goal_progress: {
         Args: {
           p_goal_id?: string;
@@ -3537,6 +3579,10 @@ export type Database = {
           ready_count: number;
           required_metrics: string[];
           setup_opens_on: string;
+          stage_count: number;
+          stage_ends_on: string;
+          stage_number: number;
+          stage_weeks: number;
           starts_on: string;
           time_zone: string;
           week_count: number;
@@ -3907,6 +3953,15 @@ export type Database = {
           user_id: string;
         }[];
       };
+      season_stages: {
+        Args: { p_season_id: string; p_today?: string };
+        Returns: {
+          ends_on: string;
+          is_current: boolean;
+          stage_number: number;
+          starts_on: string;
+        }[];
+      };
       season_strength_weeks: {
         Args: { p_season_id: string; p_time_zone?: string; p_today?: string };
         Returns: {
@@ -3919,6 +3974,7 @@ export type Database = {
         Args: { p_checkin_id: string; p_photo_ids: string[] };
         Returns: number;
       };
+      set_goal_waypoints: { Args: { p_goal_id: string; p_points: Json }; Returns: undefined };
       set_habit_entry: {
         Args: { p_habit_id: string; p_on_date: string; p_source?: string; p_value: Json };
         Returns: undefined;
@@ -4029,6 +4085,7 @@ export type Database = {
           p_required_metrics: string[];
           p_season_id: string;
           p_setup_opens_on: string;
+          p_stage_weeks?: number;
           p_starts_on: string;
           p_weigh_weekly: boolean;
         };

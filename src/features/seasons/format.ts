@@ -35,6 +35,19 @@ export function seasonWeekText(season: Pick<Season, 'weekNumber' | 'weekCount'>)
   return season.weekCount === 1 ? '1 Woche' : `${String(season.weekCount)} Wochen`;
 }
 
+/** A day as "24.12." (short, without the year). */
+export function shortDayText(day: string): string {
+  return `${String(+day.slice(8, 10))}.${String(+day.slice(5, 7))}.`;
+}
+
+/** "Etappe 2 von 6 · bis 24.12." while running; null otherwise. */
+export function seasonStageText(
+  season: Pick<Season, 'stageNumber' | 'stageCount' | 'stageEndsOn'>,
+): string | null {
+  if (season.stageNumber === null || season.stageEndsOn === null) return null;
+  return `Etappe ${String(season.stageNumber)} von ${String(season.stageCount)} · bis ${shortDayText(season.stageEndsOn)}`;
+}
+
 /**
  * The countdown of a season in words: before the start "Start in 3 Tagen" / "Start
  * morgen" / "Start heute"; running "Noch 5 Tage bis Saisonende" / "Morgen ist Saisonende" /
@@ -121,6 +134,7 @@ const ERROR_TEXTS: Record<string, string> = {
   setup_not_open: 'Das Einrichten ist noch nicht offen.',
   season_overlaps: 'In diesem Zeitraum gibt es schon eine Saison.',
   season_started: 'Die Saison läuft schon – nur der Name lässt sich noch ändern.',
+  invalid_stage_weeks: 'Eine Etappe dauert 2 bis 8 Wochen.',
   season_cancelled: 'Die Saison wurde abgesagt.',
   season_ended: 'Die Saison ist schon vorbei.',
   start_in_the_past: 'Der Start darf nicht in der Vergangenheit liegen.',

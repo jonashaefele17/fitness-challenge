@@ -106,7 +106,7 @@ export interface Goal {
   currentValue: number | null;
   /** The day the current value is from (levels). */
   currentOn: string | null;
-  /** Levels: where the straight line from start to target is on evaluatedOn. */
+  /** Levels: where the goal line (see GoalLinePoint) is on evaluatedOn. */
   expectedValue: number | null;
   /**
    * Levels: how far from start to target (may be below 0 or above 100). Rates: done against
@@ -142,6 +142,18 @@ export interface GoalHistoryPoint {
   expectedValue: number | null;
   progressPct: number | null;
   state: GoalPointState | null;
+}
+
+/**
+ * A knot of a level goal's line (goal_line): straight pieces between the start, waypoints,
+ * kinks where the target changed, and the end. The same line "Auf Kurs" is judged against.
+ */
+export interface GoalLinePoint {
+  onDate: string;
+  /** null when the values are hidden from me. */
+  value: number | null;
+  /** An explicit waypoint (not the start, the end or a target change). */
+  waypoint: boolean;
 }
 
 /** A suggested start value for a new goal (goal_start_suggestion). */
@@ -189,6 +201,16 @@ export interface GoalFrame {
   periodFixed: boolean;
   /** Locked: no editing or ending, this one line says why instead. null: not locked. */
   lockedNote: string | null;
+  /** The frame's current stage (8e: a season's), shown with the goal's target for it. */
+  stage?: GoalFrameStage | null;
+  /** Days on which a later stage begins: fine marks on the chart's time axis. */
+  stageStarts?: readonly string[];
+}
+
+/** A stage of a frame: its words ("Etappe 2 von 6 · bis 24.12.") and its last day. */
+export interface GoalFrameStage {
+  label: string;
+  endsOn: string;
 }
 
 /**

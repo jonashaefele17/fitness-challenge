@@ -8,7 +8,7 @@ import { personColorVar } from '@/shared/design-tokens';
 import { ChevronRightIcon, LineChart } from '@/shared/ui';
 import { useSeasonOverview, useSeasonStrengthWeeks } from '../api/useSeasons';
 import { strengthAxisText, strengthGoalsText } from '../format';
-import { meFirst, strengthGoalCount } from '../season';
+import { meFirst, seasonStageStarts, strengthGoalCount } from '../season';
 import type { Season } from '../types';
 import { HighlightButtons } from './HighlightButtons';
 import { SeasonParticipantsSheet } from './SeasonParticipantsSheet';
@@ -70,6 +70,7 @@ export function SeasonStrength({
               formatAxis={strengthAxisText}
               zeroLabel="0 %"
               highlight={highlight}
+              marks={seasonStageStarts(season)}
             />
             <HighlightButtons lines={lines} highlight={highlight} onChange={setHighlight} />
           </>

@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import { showToast } from '@/shared/lib';
 import { Button, Sheet } from '@/shared/ui';
-import { useArchiveGoal, useGoalHistory, useRestoreGoal, useUpdateGoal } from '../api/useGoals';
+import {
+  useArchiveGoal,
+  useGoalHistory,
+  useGoalLine,
+  useRestoreGoal,
+  useUpdateGoal,
+} from '../api/useGoals';
 import { todayKey } from '../dates';
 import {
   formatBestSet,
@@ -17,7 +23,7 @@ import type { Goal, GoalFrame, UpdateGoalInput } from '../types';
 import { formatGoalDay, formatGoalPeriod, periodStateText } from '../view';
 import { GoalChart } from './GoalChart';
 import { GoalEditSheet } from './GoalEditSheet';
-import { GoalProgressBar, GoalStatusLine } from './GoalBits';
+import { GoalProgressBar, GoalStageLine, GoalStatusLine } from './GoalBits';
 
 /**
  * A goal in detail: where it stands now, the figures, its course against the line, and
@@ -52,6 +58,7 @@ export function GoalDetailSheet({
   const [today] = useState(todayKey);
   const [editing, setEditing] = useState(false);
   const history = useGoalHistory(open && goal ? goal.id : null);
+  const line = useGoalLine(open && goal?.metricKind === 'level' ? goal.id : null);
 
   function save(input: UpdateGoalInput) {
     if (!goal) return;
@@ -109,13 +116,19 @@ export function GoalDetailSheet({
     >
       {goal && (
         <div className="flex flex-col gap-5">
-          <Figures goal={goal} today={today} />
+          <Figures goal={goal} today={today} frame={frame} />
           <section className="flex flex-col gap-2 rounded-card bg-surface-2 px-4 pt-3 pb-3">
             <h3 className="text-subhead font-semibold">Verlauf</h3>
-            {history.isPending ? (
+            {history.isPending || (goal.metricKind === 'level' && line.isPending) ? (
               <div className="h-chart" />
             ) : (
-              <GoalChart goal={goal} points={history.data ?? []} today={today} />
+              <GoalChart
+                goal={goal}
+                points={history.data ?? []}
+                line={line.data ?? []}
+                marks={frame?.stageStarts ?? []}
+                today={today}
+              />
             )}
           </section>
           <Rows goal={goal} today={today} frame={frame} />
@@ -168,7 +181,7 @@ export function GoalDetailSheet({
 }
 
 /** The current value large, what it is, and the progress. */
-function Figures({ goal, today }: { goal: Goal; today: string }) {
+function Figures({ goal, today, frame }: { goal: Goal; today: string; frame: GoalFrame | null }) {
   const value =
     goal.metricKind === 'rate' && goal.unit === 'per_week' && goal.currentValue !== null
       ? `Ø ${formatGoalValue(goal.currentValue, goal.unit)}`
@@ -198,6 +211,7 @@ function Figures({ goal, today }: { goal: Goal; today: string }) {
           averaged={goal.metric === 'trainings_per_week'}
         />
       )}
+      <GoalStageLine goal={goal} frame={frame} />
     </section>
   );
 }

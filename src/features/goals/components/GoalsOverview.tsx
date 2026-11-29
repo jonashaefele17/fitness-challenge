@@ -7,7 +7,7 @@ import type { Goal, GoalFrame } from '../types';
 import { formatGoalDay, formatGoalPeriod, periodStateText, splitGoals } from '../view';
 import { GoalCreateFlow } from './GoalCreateFlow';
 import { GoalDetailSheet } from './GoalDetailSheet';
-import { GoalProgressBar, GoalStatusLine, GoalValues } from './GoalBits';
+import { GoalProgressBar, GoalStageLine, GoalStatusLine, GoalValues } from './GoalBits';
 
 /**
  * Ich → Ziele: my running and upcoming goals as calm cards (start → now → target, a bar
@@ -242,6 +242,7 @@ function GoalCard({
               {[summary, week].filter(Boolean).join(' · ')}
             </p>
           )}
+          <GoalStageLine goal={goal} frame={frame} />
         </div>
       )}
     </button>

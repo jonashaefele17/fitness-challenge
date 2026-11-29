@@ -38,6 +38,8 @@ export interface LineChartProps<P extends LinePoint> {
   reference?: { name: string; valueOn: (day: string) => number };
   /** The key of a line to stand out: the others are dimmed and left out of the readout. */
   highlight?: string | null;
+  /** Days to mark with a fine tick on the time axis (e.g. where a stage begins). */
+  marks?: readonly string[];
 }
 
 // SVG geometry in px (matches the h-chart token).
@@ -49,6 +51,8 @@ const DOT_OPACITY = 0.35;
 const DIM_OPACITY = 0.2;
 /** Axis labels closer than this to the zero line's label are left out. */
 const LABEL_GAP = 12;
+/** Height of a mark's tick above the plot's bottom. */
+const MARK_TICK = 6;
 
 const dayLabel = new Intl.DateTimeFormat('de', {
   weekday: 'short',
@@ -73,6 +77,7 @@ export function LineChart<P extends LinePoint>({
   zeroLabel,
   reference,
   highlight = null,
+  marks = [],
 }: LineChartProps<P>) {
   const [ref, width] = useWidth();
   const [picked, setPicked] = useState<number | null>(null);
@@ -95,6 +100,9 @@ export function LineChart<P extends LinePoint>({
   const first = layout?.dates[0];
   const last = layout?.dates.at(-1);
   const sameYear = first && last && first.slice(0, 4) === last.slice(0, 4);
+  // Marks inside the days shown only (the axis spans the first to the last point).
+  const shownMarks =
+    first && last && first !== last ? marks.filter((day) => day > first && day <= last) : [];
   const edgeDate = (day: string) => (sameYear ? shortDate : withYear).format(date(day));
 
   function pick(event: PointerEvent<SVGSVGElement>) {
@@ -216,6 +224,19 @@ export function LineChart<P extends LinePoint>({
                 {edgeDate(last)}
               </text>
             )}
+
+            {shownMarks.map((day) => (
+              <line
+                key={day}
+                aria-hidden
+                x1={layout.x(day)}
+                x2={layout.x(day)}
+                y1={HEIGHT - BOX.bottom - MARK_TICK}
+                y2={HEIGHT - BOX.bottom + MARK_TICK / 2}
+                className="stroke-text-subtle"
+                strokeWidth={1}
+              />
+            ))}
 
             {pickedDay && (
               <line

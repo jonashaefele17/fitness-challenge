@@ -38,10 +38,13 @@ export function levelChartScale(
   goal: Pick<Goal, 'startsOn' | 'endsOn' | 'startValue' | 'minValue' | 'targetValue' | 'unit'>,
   points: readonly GoalHistoryPoint[],
   box: ChartBox,
+  /** Further values that must fit (the goal line's kinks). */
+  alsoValues: readonly number[] = [],
 ): LevelChartScale | null {
   const values = [
     ...points.flatMap((p) => (p.value === null ? [] : [p.value])),
     ...[goal.startValue, goal.minValue, goal.targetValue].filter((v): v is number => v !== null),
+    ...alsoValues,
   ];
   if (values.length === 0) return null;
   const min = Math.min(...values);

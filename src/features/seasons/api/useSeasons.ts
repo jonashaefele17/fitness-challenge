@@ -84,6 +84,10 @@ function toSeason(row: SeasonRow): Season {
     phase: toPhase(row.phase),
     weekNumber: orNull(row.week_number),
     weekCount: row.week_count,
+    stageWeeks: row.stage_weeks,
+    stageNumber: orNull(row.stage_number),
+    stageCount: row.stage_count,
+    stageEndsOn: orNull(row.stage_ends_on),
     daysUntilStart: row.days_until_start,
     daysUntilEnd: row.days_until_end,
     participantCount: row.participant_count,
@@ -487,6 +491,7 @@ export function useCreateSeason() {
         // null allowed (the generated types do not know)
         p_checkin_every_weeks: input.checkinEveryWeeks as number,
         ...(input.requiredMetrics ? { p_required_metrics: input.requiredMetrics } : {}),
+        p_stage_weeks: input.stageWeeks,
       });
       if (error) throw error;
       return data;
@@ -527,6 +532,7 @@ export function useUpdateSeason() {
         p_weigh_weekly: input.weighWeekly,
         p_checkin_every_weeks: input.checkinEveryWeeks as number,
         p_required_metrics: input.requiredMetrics,
+        p_stage_weeks: input.stageWeeks,
       });
       if (error) throw error;
     },

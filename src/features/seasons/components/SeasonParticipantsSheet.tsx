@@ -254,7 +254,9 @@ export function SeasonParticipantsSheet({
           open={detailOpen}
           onOpenChange={setDetailOpen}
           readOnly={shown?.owner.userId !== userId}
-          frame={shown?.owner.userId === userId ? seasonGoalFrame(season) : null}
+          // Anyone's season goal: its stage target and the stage marks (read-only: the lock
+          // line and editing stay out).
+          frame={seasonGoalFrame(season)}
           footer={
             shownGoal && (
               <>

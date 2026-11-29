@@ -12,7 +12,9 @@ import {
   seasonMarkerText,
   seasonPhaseLabel,
   seasonRulesLines,
+  seasonStageText,
   seasonWeekText,
+  shortDayText,
   strengthAxisText,
   strengthGoalsText,
   trainingWeeksText,
@@ -29,6 +31,22 @@ describe('seasonWeekText', () => {
     expect(seasonWeekText({ weekNumber: 3, weekCount: 26 })).toBe('Woche 3 von 26');
     expect(seasonWeekText({ weekNumber: null, weekCount: 26 })).toBe('26 Wochen');
     expect(seasonWeekText({ weekNumber: null, weekCount: 1 })).toBe('1 Woche');
+  });
+});
+
+describe('seasonStageText', () => {
+  it('names the stage and its last day while running', () => {
+    expect(seasonStageText({ stageNumber: 2, stageCount: 6, stageEndsOn: '2026-12-24' })).toBe(
+      'Etappe 2 von 6 · bis 24.12.',
+    );
+    expect(seasonStageText({ stageNumber: 1, stageCount: 7, stageEndsOn: '2027-01-03' })).toBe(
+      'Etappe 1 von 7 · bis 3.1.',
+    );
+    expect(seasonStageText({ stageNumber: null, stageCount: 6, stageEndsOn: null })).toBeNull();
+  });
+
+  it('writes days short', () => {
+    expect(shortDayText('2027-05-09')).toBe('9.5.');
   });
 });
 

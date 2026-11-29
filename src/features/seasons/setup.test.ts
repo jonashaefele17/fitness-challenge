@@ -17,6 +17,12 @@ const season = {
   name: 'Winterform',
   phase: 'setup',
   daysUntilStart: 5,
+  startsOn: '2026-12-07',
+  endsOn: '2027-01-31',
+  stageWeeks: 4,
+  stageNumber: null,
+  stageCount: 2,
+  stageEndsOn: null,
   rules: { weighWeekly: true, checkinEveryWeeks: 4, requiredMetrics: ['trainings_per_week'] },
   me: {
     startsOn: '2026-12-07',
@@ -61,6 +67,7 @@ describe('validateSeasonDraft', () => {
     expect(draft.endsOn).toBe('2027-05-29');
     expect(draft.setupOpensOn).toBe(today);
     expect(draft.participants).toEqual(['a', 'b']);
+    expect(draft.stageWeeks).toBe(4);
     expect(validateSeasonDraft(draft, today, { started: false, creating: true })).toBeNull();
   });
 
@@ -91,6 +98,13 @@ describe('seasonGoalFrame', () => {
       name: 'Saison „Winterform“',
       periodFixed: true,
       lockedNote: null,
+      stage: null,
+      stageStarts: ['2027-01-04'],
+    });
+    const running = { ...season, phase: 'running', stageNumber: 2, stageEndsOn: '2027-01-31' };
+    expect(seasonGoalFrame(running as Season).stage).toEqual({
+      label: 'Etappe 2 von 2 · bis 31.1.',
+      endsOn: '2027-01-31',
     });
     const locked = { ...season, me: { ...season.me, locked: true } } as Season;
     expect(seasonGoalFrame(locked).lockedNote).toBe(

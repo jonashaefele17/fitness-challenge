@@ -5,6 +5,8 @@ import {
   type GoalFrame,
   type PeriodChoice,
 } from '@/features/goals';
+import { seasonStageText } from './format';
+import { seasonStageStarts } from './season';
 import type { Season, SeasonGoalLink } from './types';
 
 /**
@@ -45,7 +47,13 @@ export interface SeasonDraft {
   participants: string[];
   weighWeekly: boolean;
   checkinEveryWeeks: number | null;
+  /** Stage length in weeks. */
+  stageWeeks: number;
 }
+
+/** Stage length choices in weeks (the database allows 2 … 8; default 4). */
+export const STAGE_CHOICES: number[] = [2, 4, 6, 8];
+export const DEFAULT_STAGE_WEEKS = 4;
 
 /** Quick choices for a season's length. */
 export const SEASON_LENGTHS: { value: PeriodChoice; label: string }[] = [
@@ -68,6 +76,7 @@ export function newSeasonDraft(today: string, memberIds: readonly string[]): Sea
     participants: [...memberIds],
     weighWeekly: true,
     checkinEveryWeeks: 4,
+    stageWeeks: DEFAULT_STAGE_WEEKS,
   };
 }
 
@@ -81,6 +90,7 @@ export function seasonDraftOf(season: Season): SeasonDraft {
     participants: [],
     weighWeekly: season.rules.weighWeekly,
     checkinEveryWeeks: season.rules.checkinEveryWeeks,
+    stageWeeks: season.stageWeeks,
   };
 }
 
@@ -109,11 +119,14 @@ export function seasonStarted(season: Pick<Season, 'phase'>): boolean {
 }
 
 /**
- * How a goal of mine is marked in Ich → Ziele when it belongs to the season: tagged, period
- * fixed, and – once my goals are locked – no changes with a line that says why.
+ * How a season goal is marked (mine in Ich → Ziele; anyone's in the participants' detail):
+ * tagged, period fixed, and – once my goals are locked – no changes with a line that says
+ * why; while the season runs its current stage (the goal shows its target for it) and the
+ * days later stages begin (marks in the chart).
  */
 export function seasonGoalFrame(season: Season): GoalFrame {
   const locked = season.me?.locked ?? false;
+  const stageLabel = seasonStageText(season);
   return {
     tag: 'Saison',
     name: `Saison „${season.name}“`,
@@ -123,6 +136,11 @@ export function seasonGoalFrame(season: Season): GoalFrame {
         ? 'Seit du bereit bist fest. Änderungen nur durch den Admin.'
         : 'Seit dem Saisonstart fest. Änderungen nur durch den Admin.'
       : null,
+    stage:
+      stageLabel !== null && season.stageEndsOn !== null
+        ? { label: stageLabel, endsOn: season.stageEndsOn }
+        : null,
+    stageStarts: seasonStageStarts(season),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { Goal } from '@/features/goals';
+import { addGoalDays, type Goal } from '@/features/goals';
 import type {
   CorrectSeasonGoalInput,
   CreateSeasonInput,
@@ -7,6 +7,7 @@ import type {
   SeasonGoalsOfPerson,
   SeasonOverviewRow,
   SeasonPhase,
+  SeasonStage,
   UpdateSeasonInput,
 } from './types';
 
@@ -41,14 +42,55 @@ export function seasonWeeks(
   };
 }
 
-/** Phase, weeks and countdowns of a season for a day. */
+/**
+ * The stages of a season – the same rule as season_stages in the database: whole blocks of
+ * stageWeeks weeks from the start, the last one ending with the season (it may be shorter).
+ */
+export function seasonStages(
+  season: Pick<Season, 'startsOn' | 'endsOn' | 'stageWeeks'>,
+): SeasonStage[] {
+  const length = 7 * season.stageWeeks;
+  if (length <= 0 || season.endsOn < season.startsOn) return [];
+  const count = Math.floor(daysBetween(season.startsOn, season.endsOn) / length) + 1;
+  return Array.from({ length: count }, (_, k) => {
+    const startsOn = addGoalDays(season.startsOn, k * length);
+    const end = addGoalDays(startsOn, length - 1);
+    return { number: k + 1, startsOn, endsOn: end < season.endsOn ? end : season.endsOn };
+  });
+}
+
+/** The days a later stage begins (stage 2 on): fine marks on a time axis. */
+export function seasonStageStarts(
+  season: Pick<Season, 'startsOn' | 'endsOn' | 'stageWeeks'>,
+): string[] {
+  return seasonStages(season)
+    .slice(1)
+    .map((stage) => stage.startsOn);
+}
+
+/** Stage x (while running, else null) of y with its last day – the same rule as group_seasons. */
+export function seasonStageOn(
+  season: Pick<Season, 'startsOn' | 'endsOn' | 'stageWeeks'>,
+  today: string,
+): { stageNumber: number | null; stageCount: number; stageEndsOn: string | null } {
+  const stages = seasonStages(season);
+  const current = stages.find((s) => today >= s.startsOn && today <= s.endsOn) ?? null;
+  return {
+    stageNumber: current?.number ?? null,
+    stageCount: stages.length,
+    stageEndsOn: current?.endsOn ?? null,
+  };
+}
+
+/** Phase, weeks, stages and countdowns of a season for a day. */
 function computed(
-  season: Pick<Season, 'setupOpensOn' | 'startsOn' | 'endsOn' | 'cancelledAt'>,
+  season: Pick<Season, 'setupOpensOn' | 'startsOn' | 'endsOn' | 'cancelledAt' | 'stageWeeks'>,
   today: string,
 ) {
   return {
     phase: seasonPhase(season, today),
     ...seasonWeeks(season.startsOn, season.endsOn, today),
+    ...seasonStageOn(season, today),
     daysUntilStart: daysBetween(today, season.startsOn),
     daysUntilEnd: daysBetween(today, season.endsOn),
   };
@@ -130,6 +172,7 @@ export function draftSeason(
     startsOn: input.startsOn,
     endsOn: input.endsOn,
     cancelledAt: null,
+    stageWeeks: input.stageWeeks,
   };
   const takesPart = participants.includes(context.userId);
   return {
@@ -167,6 +210,7 @@ export function applySeasonUpdate(season: Season, input: UpdateSeasonInput, toda
     startsOn: input.startsOn,
     endsOn: input.endsOn,
     cancelledAt: season.cancelledAt,
+    stageWeeks: input.stageWeeks,
   };
   return {
     ...season,
@@ -196,6 +240,7 @@ export function seasonUpdateOf(season: Season): UpdateSeasonInput {
     weighWeekly: season.rules.weighWeekly,
     checkinEveryWeeks: season.rules.checkinEveryWeeks,
     requiredMetrics: [...season.rules.requiredMetrics],
+    stageWeeks: season.stageWeeks,
   };
 }
 

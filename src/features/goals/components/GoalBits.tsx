@@ -8,8 +8,11 @@ import {
   goalStatusText,
   onTrackText,
   progressBarPct,
+  stageTargetText,
 } from '../format';
-import type { Goal, GoalMetricKind, GoalStatus, GoalUnit } from '../types';
+import { useGoalLine } from '../api/useGoals';
+import { lineKnots } from '../goal';
+import type { Goal, GoalFrame, GoalMetricKind, GoalStatus, GoalUnit } from '../types';
 import { minGoalRange, minMarkerPct, parseGoalNumber, unitCaption, wheelStep } from '../view';
 
 /**
@@ -86,6 +89,33 @@ export function GoalStatusLine({
         {statusText(status, phase, averaged)}
         {track && <span className="text-text-subtle"> · {track}</span>}
       </span>
+    </p>
+  );
+}
+
+/**
+ * The goal's target for its frame's current stage in one quiet line ("Etappe 2 von 6 · bis
+ * 24.12.: 83,3 kg"), while the goal runs. Reads the goal's line (shared cache with the
+ * detail's chart).
+ */
+export function GoalStageLine({
+  goal,
+  frame,
+  className,
+}: {
+  goal: Goal;
+  frame: GoalFrame | null;
+  className?: string;
+}) {
+  const stage = frame?.stage ?? null;
+  const shown = stage !== null && goal.phase === 'running' && goal.archivedAt === null;
+  const line = useGoalLine(
+    shown && goal.metricKind === 'level' && !goal.valuesHidden ? goal.id : null,
+  );
+  if (!stage || !shown) return null;
+  return (
+    <p className={cn('text-footnote text-text-muted tabular-nums', className)}>
+      {stageTargetText(goal, stage, line.data ? lineKnots(goal, line.data) : null)}
     </p>
   );
 }

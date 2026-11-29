@@ -16,6 +16,9 @@ import {
   readyLocks,
   seasonGoalsByPerson,
   seasonPhase,
+  seasonStageOn,
+  seasonStages,
+  seasonStageStarts,
   seasonTargetPct,
   seasonUpdateOf,
   seasonWeeks,
@@ -40,6 +43,10 @@ function season(overrides: Partial<Season> = {}): Season {
     phase: 'setup',
     weekNumber: null,
     weekCount: 25,
+    stageWeeks: 4,
+    stageNumber: null,
+    stageCount: 7,
+    stageEndsOn: null,
     daysUntilStart: 4,
     daysUntilEnd: 178,
     participantCount: 2,
@@ -247,6 +254,7 @@ describe('drafts and updates', () => {
         endsOn: '2027-01-06',
         weighWeekly: false,
         checkinEveryWeeks: null,
+        stageWeeks: 2,
       },
       {
         groupId: 'g1',
@@ -262,6 +270,9 @@ describe('drafts and updates', () => {
       setupOpensOn: '2026-12-03',
       phase: 'setup',
       weekCount: 4,
+      stageWeeks: 2,
+      stageNumber: null,
+      stageCount: 2,
       daysUntilStart: 7,
       participantCount: 3,
       rules: {
@@ -289,7 +300,64 @@ describe('drafts and updates', () => {
       weighWeekly: true,
       checkinEveryWeeks: 4,
       requiredMetrics: ['trainings_per_week'],
+      stageWeeks: 4,
     });
+  });
+});
+
+describe('stages', () => {
+  // 7.12.2026 – 30.5.2027: 175 days, 25 weeks.
+  const s = { startsOn: '2026-12-07', endsOn: '2027-05-30', stageWeeks: 4 };
+
+  it('cuts the season into whole weeks, the last stage shorter', () => {
+    const stages = seasonStages(s);
+    expect(stages).toHaveLength(7);
+    expect(stages[0]).toEqual({ number: 1, startsOn: '2026-12-07', endsOn: '2027-01-03' });
+    expect(stages[1]).toEqual({ number: 2, startsOn: '2027-01-04', endsOn: '2027-01-31' });
+    expect(stages[6]).toEqual({ number: 7, startsOn: '2027-05-24', endsOn: '2027-05-30' });
+    expect(seasonStages({ ...s, stageWeeks: 8 }).map((x) => x.endsOn)).toEqual([
+      '2027-01-31',
+      '2027-03-28',
+      '2027-05-23',
+      '2027-05-30',
+    ]);
+  });
+
+  it('gives the days later stages begin', () => {
+    expect(seasonStageStarts({ ...s, endsOn: '2027-01-31' })).toEqual(['2027-01-04']);
+    expect(seasonStageStarts({ ...s, endsOn: '2027-01-03' })).toEqual([]);
+  });
+
+  it('finds the stage of a day, like group_seasons', () => {
+    expect(seasonStageOn(s, '2026-12-06')).toEqual({
+      stageNumber: null,
+      stageCount: 7,
+      stageEndsOn: null,
+    });
+    expect(seasonStageOn(s, '2027-01-03')).toMatchObject({
+      stageNumber: 1,
+      stageEndsOn: '2027-01-03',
+    });
+    expect(seasonStageOn(s, '2027-01-04')).toMatchObject({
+      stageNumber: 2,
+      stageEndsOn: '2027-01-31',
+    });
+    expect(seasonStageOn(s, '2027-05-30')).toMatchObject({
+      stageNumber: 7,
+      stageEndsOn: '2027-05-30',
+    });
+    expect(seasonStageOn(s, '2027-05-31').stageNumber).toBeNull();
+  });
+
+  it('recomputes the stage after a change (optimistic)', () => {
+    const before = season();
+    const after = applySeasonUpdate(
+      before,
+      { ...seasonUpdateOf(before), stageWeeks: 8 },
+      '2026-12-03',
+    );
+    expect(after.stageWeeks).toBe(8);
+    expect(after.stageCount).toBe(4);
   });
 });
 

@@ -15,6 +15,7 @@ import type {
   Goal,
   GoalBestSet,
   GoalHistoryPoint,
+  GoalLinePoint,
   GoalMetric,
   GoalMetricKind,
   GoalPhase,
@@ -283,6 +284,27 @@ export function useGoalHistory(goalId: string | null) {
         expectedValue: num(row.expected_value),
         progressPct: num(row.progress_pct),
         state: str(row.state) as GoalPointState | null,
+      }));
+    },
+  });
+}
+
+/**
+ * A level goal's line as its knots (start, waypoints, kinks at target changes, end), values
+ * null when hidden from me; empty for rates (null goalId: disabled).
+ */
+export function useGoalLine(goalId: string | null) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: goalKeys.line(userId, goalId ?? ''),
+    enabled: goalId !== null,
+    queryFn: async (): Promise<GoalLinePoint[]> => {
+      const { data, error } = await supabase.rpc('goal_line', { p_goal_id: goalId ?? '' });
+      if (error) throw error;
+      return data.map((row) => ({
+        onDate: row.on_date,
+        value: num(row.value),
+        waypoint: row.waypoint,
       }));
     },
   });

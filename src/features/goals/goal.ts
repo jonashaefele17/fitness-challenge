@@ -1,11 +1,13 @@
 import type {
   CreateGoalInput,
   Goal,
+  GoalLinePoint,
   GoalMetric,
   GoalReference,
   GoalUnit,
   UpdateGoalInput,
 } from './types';
+import { daysBetween } from './view';
 
 export const noReference: GoalReference = {
   exerciseId: null,
@@ -75,6 +77,43 @@ export function targetLine(
     { onDate: goal.startsOn, value: goal.startValue },
     { onDate: goal.endsOn, value: goal.targetValue },
   ];
+}
+
+/**
+ * The knots of a goal's line with their values (goal_line), or – while they are not loaded –
+ * the straight line from start to target; null for rates or when the values are hidden.
+ */
+export function lineKnots(
+  goal: Pick<Goal, 'metricKind' | 'startsOn' | 'endsOn' | 'startValue' | 'targetValue'>,
+  line: readonly GoalLinePoint[] | undefined,
+): { onDate: string; value: number }[] | null {
+  const known = (line ?? []).flatMap((p) =>
+    p.value === null ? [] : [{ onDate: p.onDate, value: p.value }],
+  );
+  if (known.length >= 2) return known;
+  return targetLine(goal);
+}
+
+/**
+ * Where a line through knots (oldest first) is on a day – the same rule as the database:
+ * straight between two knots, the first value before them, the last after them. null
+ * without knots.
+ */
+export function lineValueAt(
+  knots: readonly { onDate: string; value: number }[],
+  day: string,
+): number | null {
+  const first = knots[0];
+  const last = knots.at(-1);
+  if (!first || !last) return null;
+  if (day <= first.onDate) return first.value;
+  if (day >= last.onDate) return last.value;
+  const i = knots.findIndex((k) => k.onDate >= day);
+  const after = knots[i];
+  const before = knots[i - 1];
+  if (!after || !before) return last.value;
+  const share = daysBetween(before.onDate, day) / daysBetween(before.onDate, after.onDate);
+  return Math.round((before.value + (after.value - before.value) * share) * 100) / 100;
 }
 
 /** What the cache shows for a new goal until the database has computed it. */

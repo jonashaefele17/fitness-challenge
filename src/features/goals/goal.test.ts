@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyGoalUpdate,
   draftGoal,
+  lineKnots,
+  lineValueAt,
   lowerIsBetter,
   noReference,
   targetLine,
@@ -164,6 +166,39 @@ describe('draftGoal', () => {
     ]);
     expect(targetLine({ ...draft, startValue: null })).toBeNull();
     expect(targetLine({ ...draft, metricKind: 'rate' })).toBeNull();
+  });
+
+  it('takes the line from its knots, the straight line while they are not there', () => {
+    const knots = [
+      { onDate: '2026-12-01', value: 85, waypoint: false },
+      { onDate: '2026-12-11', value: 84, waypoint: true },
+      { onDate: '2026-12-31', value: 80, waypoint: false },
+    ];
+    expect(lineKnots(draft, knots)).toEqual([
+      { onDate: '2026-12-01', value: 85 },
+      { onDate: '2026-12-11', value: 84 },
+      { onDate: '2026-12-31', value: 80 },
+    ]);
+    expect(lineKnots(draft, [])).toEqual(targetLine(draft));
+    const hidden = knots.map((k) => ({ ...k, value: null }));
+    expect(lineKnots({ ...draft, startValue: null, targetValue: null }, hidden)).toBeNull();
+  });
+
+  it('reads the line on a day like the database (straight between knots)', () => {
+    // 85 → 80 over 1.–31.12., waypoint 84 on 11.12., kink 82 on 21.12., target 78.
+    const knots = [
+      { onDate: '2026-12-01', value: 85 },
+      { onDate: '2026-12-11', value: 84 },
+      { onDate: '2026-12-21', value: 82 },
+      { onDate: '2026-12-31', value: 78 },
+    ];
+    expect(lineValueAt(knots, '2026-11-20')).toBe(85);
+    expect(lineValueAt(knots, '2026-12-06')).toBe(84.5);
+    expect(lineValueAt(knots, '2026-12-16')).toBe(83);
+    expect(lineValueAt(knots, '2026-12-21')).toBe(82);
+    expect(lineValueAt(knots, '2026-12-26')).toBe(80);
+    expect(lineValueAt(knots, '2027-01-10')).toBe(78);
+    expect(lineValueAt([], '2026-12-16')).toBeNull();
   });
 
   it('applies an update and builds its undo', () => {

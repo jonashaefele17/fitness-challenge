@@ -48,6 +48,7 @@ vi.mock('../api/useGoals', () => ({
   useGoalReferenceOptions: () => ({ data: [], isPending: false }),
   useGoalStartSuggestion: () => ({ data: undefined }),
   useGoalHistory: () => ({ data: [], isPending: false }),
+  useGoalLine: () => ({ data: undefined, isPending: false }),
   useCreateGoal: () => mutation,
   useUpdateGoal: () => mutation,
   useArchiveGoal: () => mutation,

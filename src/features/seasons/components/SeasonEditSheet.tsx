@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { DateRow, goalTodayKey, matchingPeriodChoice, periodEnd } from '@/features/goals';
+import {
+  DateRow,
+  goalDaysBetween,
+  goalTodayKey,
+  matchingPeriodChoice,
+  periodEnd,
+} from '@/features/goals';
 import { useActiveGroup, useGroupMembers } from '@/features/groups';
 import { Avatar } from '@/features/profile';
 import { showToast } from '@/shared/lib';
 import { Button, Chip, FieldGroup, Sheet, Switch, TextField } from '@/shared/ui';
 import { useCancelSeason, useCreateSeason, useUpdateSeason } from '../api/useSeasons';
 import { seasonErrorText } from '../format';
-import { seasonUpdateOf } from '../season';
+import { seasonStages, seasonUpdateOf } from '../season';
 import {
   CHECKIN_CHOICES,
   newSeasonDraft,
   SEASON_LENGTHS,
+  STAGE_CHOICES,
   seasonDraftOf,
   seasonStarted,
   validateSeasonDraft,
@@ -76,6 +83,16 @@ export function SeasonEditSheet({
     setEdited(true);
   };
   const length = matchingPeriodChoice(draft.startsOn, draft.endsOn);
+  const stages = seasonStages(draft);
+  const lastStage = stages.at(-1);
+  const lastShorter =
+    stages.length > 1 &&
+    lastStage !== undefined &&
+    goalDaysBetween(lastStage.startsOn, lastStage.endsOn) + 1 < 7 * draft.stageWeeks;
+  const stageCountText =
+    stages.length <= 1
+      ? 'hier eine Etappe'
+      : `hier ${String(stages.length)} Etappen${lastShorter ? ', die letzte kürzer' : ''}`;
 
   function refused(error: unknown, fallback: string) {
     showToast(seasonErrorText(error) ?? fallback);
@@ -95,6 +112,7 @@ export function SeasonEditSheet({
           participants: draft.participants,
           weighWeekly: draft.weighWeekly,
           checkinEveryWeeks: draft.checkinEveryWeeks,
+          stageWeeks: draft.stageWeeks,
         },
         {
           onError: (e) => {
@@ -119,6 +137,7 @@ export function SeasonEditSheet({
               setupOpensOn: draft.setupOpensOn,
               weighWeekly: draft.weighWeekly,
               checkinEveryWeeks: draft.checkinEveryWeeks,
+              stageWeeks: draft.stageWeeks,
             }),
       },
       {
@@ -178,8 +197,8 @@ export function SeasonEditSheet({
 
           {started ? (
             <p className="text-footnote text-text-muted">
-              Die Saison läuft – Zeitraum, Teilnehmer-Start und Regeln stehen fest. Nur der Name
-              lässt sich noch ändern.
+              Die Saison läuft – Zeitraum, Etappen, Teilnehmer-Start und Regeln stehen fest. Nur der
+              Name lässt sich noch ändern.
             </p>
           ) : (
             <>
@@ -233,6 +252,26 @@ export function SeasonEditSheet({
                 <p className="text-footnote text-text-muted">
                   Ab „Einrichten“ setzen alle ihre Ziele. Am Start werden sie festgeschrieben – wer
                   bis dahin nicht fertig ist, richtet danach ein, fest ab „Bereit“.
+                </p>
+              </FieldGroup>
+
+              <FieldGroup label="Etappen">
+                <div className="flex flex-wrap gap-2">
+                  {STAGE_CHOICES.map((weeks) => (
+                    <Chip
+                      key={weeks}
+                      selected={draft.stageWeeks === weeks}
+                      onClick={() => {
+                        set({ stageWeeks: weeks });
+                      }}
+                    >
+                      {`${String(weeks)} Wo.`}
+                    </Chip>
+                  ))}
+                </div>
+                <p className="text-footnote text-text-muted">
+                  Jede Etappe endet mit einem Zwischenziel auf dem Weg zum Saisonziel –{' '}
+                  {stageCountText}.
                 </p>
               </FieldGroup>
 

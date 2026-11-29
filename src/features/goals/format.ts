@@ -1,4 +1,12 @@
-import type { Goal, GoalBestSet, GoalPointState, GoalStatus, GoalUnit } from './types';
+import { lineValueAt } from './goal';
+import type {
+  Goal,
+  GoalBestSet,
+  GoalFrameStage,
+  GoalPointState,
+  GoalStatus,
+  GoalUnit,
+} from './types';
 
 const oneDecimal = new Intl.NumberFormat('de', {
   minimumFractionDigits: 1,
@@ -133,6 +141,27 @@ export function rateSummaryText(
     return `In ${met} von ${counted} ${goal.counted === 1 ? 'Woche' : 'Wochen'} geschafft`;
   }
   return `An ${met} von ${counted} ${goal.counted === 1 ? 'Tag' : 'Tagen'} geschafft`;
+}
+
+/**
+ * A goal's target for its frame's current stage: levels "Etappe 2 von 6 · bis 24.12.: 83,3
+ * kg" (the line on the stage's last day; just the stage when the values are hidden or the
+ * line is unknown), trainings "Etappe 2 von 6 · bis 24.12. · 3× pro Woche", others the
+ * stage alone.
+ */
+export function stageTargetText(
+  goal: Pick<Goal, 'metric' | 'metricKind' | 'unit' | 'reps' | 'targetValue'>,
+  stage: GoalFrameStage,
+  knots: readonly { onDate: string; value: number }[] | null,
+): string {
+  if (goal.metricKind === 'level') {
+    const value = knots ? lineValueAt(knots, stage.endsOn) : null;
+    return value === null ? stage.label : `${stage.label}: ${formatGoalTarget(value, goal)}`;
+  }
+  if (goal.metric === 'trainings_per_week' && goal.targetValue !== null) {
+    return `${stage.label} · ${upToOneDecimal.format(goal.targetValue)}× pro Woche`;
+  }
+  return stage.label;
 }
 
 /** Trainings: "Diese Woche 1 von 4"; null without a running week. */

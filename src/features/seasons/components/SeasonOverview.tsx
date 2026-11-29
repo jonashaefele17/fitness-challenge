@@ -15,7 +15,7 @@ import {
   trainingWeeksText,
   type GoalDotState,
 } from '../format';
-import { meFirst, seasonTargetPct } from '../season';
+import { meFirst, seasonStageStarts, seasonTargetPct } from '../season';
 import type { Season } from '../types';
 import { HighlightButtons } from './HighlightButtons';
 import { SeasonParticipantsSheet } from './SeasonParticipantsSheet';
@@ -96,6 +96,7 @@ export function SeasonOverview({
                 valueOn: (day) => seasonTargetPct(season, day),
               }}
               highlight={highlight}
+              marks={seasonStageStarts(season)}
             />
             <HighlightButtons lines={lines} highlight={highlight} onChange={setHighlight}>
               <span className="flex items-center gap-1.5 text-footnote text-text-subtle">

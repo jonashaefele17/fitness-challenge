@@ -10,6 +10,7 @@ export const goalKeys = {
     [...goalKeys.lists(userId, personId), today, includeArchived] as const,
   history: (userId: string, goalId: string, today: string) =>
     [...goalKeys.all(userId), 'history', goalId, today] as const,
+  line: (userId: string, goalId: string) => [...goalKeys.all(userId), 'line', goalId] as const,
   suggestion: (
     userId: string,
     metric: string,

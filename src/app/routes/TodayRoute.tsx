@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useUserId } from '@/features/auth';
 import { CheckinTodayCard, WeighTodayCard } from '@/features/body';
+import { goalTodayKey } from '@/features/goals';
 import { CheckIn } from '@/features/habits';
 import { NotificationBell, RecentNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
+import { currentSeason, seasonCheckinRequest, useSeasons } from '@/features/seasons';
 import { Screen } from '@/shared/ui';
 import { targetParams, useOpenTarget } from '../targets';
 import { TodayHero } from '../today/TodayHero';
@@ -27,6 +29,10 @@ export function TodayRoute() {
   // Opened for something else (a reminder's link): the season setup does not open by itself.
   const [linkAtMount] = useState(() => params.toString() !== '');
   const name = profile.data?.displayName;
+  // A running season asks for a Zwischenstand at its start and once per section of its rule.
+  const [day] = useState(goalTodayKey);
+  const season = currentSeason(useSeasons().data ?? []);
+  const checkinRequest = season ? seasonCheckinRequest(season, day) : null;
 
   return (
     <Screen
@@ -45,7 +51,7 @@ export function TodayRoute() {
           }}
         />
         <WeighTodayCard />
-        <CheckinTodayCard />
+        <CheckinTodayCard request={checkinRequest} />
         <TodayUpcoming autoOpenSetup={!linkAtMount && !bellOpen} />
         <WeekStrip />
         <RecentNotifications

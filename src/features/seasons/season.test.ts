@@ -15,6 +15,7 @@ import {
   missingMetrics,
   inStartWindow,
   readyLocks,
+  seasonCheckinRequest,
   startWindowUntil,
   seasonGoalsByPerson,
   seasonPhase,
@@ -437,5 +438,37 @@ describe('strength', () => {
     expect(hasStrengthComparison([row('exercise_best'), row('exercise_best')])).toBe(true);
     expect(hasStrengthComparison([row('exercise_best', 'exercise_best'), row()])).toBe(false);
     expect(hasStrengthComparison(undefined)).toBe(false);
+  });
+
+  it('asks for a Zwischenstand at my start and once per section of the rule', () => {
+    const me = {
+      startsOn: '2026-12-07',
+      lateEntry: false,
+      readyAt: null,
+      locked: false,
+      missingMetrics: [],
+      windowOpenUntil: null,
+    };
+    const running = season({ phase: 'running', me });
+    expect(seasonCheckinRequest(season({ me }), '2026-12-07')).toBeNull();
+    expect(seasonCheckinRequest(running, '2026-12-07')).toEqual({
+      from: '2026-12-07',
+      text: 'zum Saisonstart',
+    });
+    // Every 4 weeks: the first section still asks for the start one.
+    expect(seasonCheckinRequest(running, '2027-01-03')?.from).toBe('2026-12-07');
+    expect(seasonCheckinRequest(running, '2027-01-04')).toEqual({
+      from: '2027-01-04',
+      text: 'für die Saison fällig',
+    });
+    // Without the rule: only during the start window.
+    const noRule = season({
+      phase: 'running',
+      me,
+      rules: { weighWeekly: false, checkinEveryWeeks: null, requiredMetrics: [] },
+    });
+    expect(seasonCheckinRequest(noRule, '2026-12-09')?.text).toBe('zum Saisonstart');
+    expect(seasonCheckinRequest(noRule, '2026-12-10')).toBeNull();
+    expect(seasonCheckinRequest(season({ phase: 'running', me: null }), '2026-12-07')).toBeNull();
   });
 });

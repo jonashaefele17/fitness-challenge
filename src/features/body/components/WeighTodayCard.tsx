@@ -20,12 +20,23 @@ function readSkipped(userId: string): string | null {
  * Heute: on one of my weigh days, as long as I have not weighed myself, a small card to do
  * it. After a missed weigh day it stays as "nachholen" until I weigh myself, leave it out,
  * or the next weigh day comes. Nothing otherwise.
+ *
+ * `request` (plugged in by the app, e.g. for a season's start): also ask while I have no
+ * weigh-in from that day on.
  */
-export function WeighTodayCard() {
+export function WeighTodayCard({
+  request = null,
+}: {
+  request?: { from: string; text: string } | null;
+}) {
   const userId = useUserId();
   const [today] = useState(todayKey);
   const settings = useBodySettings().data;
-  const entries = useWeighIns(weighWindowStart(today), today);
+  const windowStart = weighWindowStart(today);
+  const entries = useWeighIns(
+    request && request.from < windowStart ? request.from : windowStart,
+    today,
+  );
   const [open, setOpen] = useState(false);
   const [skipped, setSkipped] = useState(() => readSkipped(userId));
   const due =
@@ -38,6 +49,11 @@ export function WeighTodayCard() {
         )
       : null;
 
+  const requested =
+    request !== null &&
+    entries.isSuccess &&
+    !entries.data.some((entry) => entry.measuredOn >= request.from);
+
   const skip = (day: string) => {
     setSkipped(day);
     try {
@@ -49,6 +65,23 @@ export function WeighTodayCard() {
 
   return (
     <>
+      {!due && requested && (
+        <section className="flex items-center justify-between gap-2 rounded-card bg-surface-2 py-3 pr-3 pl-4">
+          <p className="min-w-0 text-subhead">
+            <span className="font-semibold">Wiegen</span>
+            <span className="text-text-muted"> · {request.text}</span>
+          </p>
+          <Button
+            variant="tinted"
+            className="shrink-0"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Eintragen
+          </Button>
+        </section>
+      )}
       {due && (
         <section className="flex items-center justify-between gap-2 rounded-card bg-surface-2 py-3 pr-3 pl-4">
           <p className="min-w-0 text-subhead">

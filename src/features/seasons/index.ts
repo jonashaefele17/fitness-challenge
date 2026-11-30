@@ -43,6 +43,8 @@ export {
   missingMetrics,
   inStartWindow,
   readyLocks,
+  seasonCheckinRequest,
+  seasonWeighRequest,
   startWindowUntil,
   seasonGoalsByPerson,
   seasonPhase,

@@ -165,6 +165,45 @@ export function inStartWindow(
 }
 
 /**
+ * The Zwischenstand the running season asks me for on a day: from which day on one counts
+ * and why. At my start always (the baseline for start values; asked during the start
+ * window), later once per section of the rule "Zwischenstand alle x Wochen". null: nothing
+ * to ask (not running, not taking part, no rule after the start window).
+ */
+export function seasonCheckinRequest(
+  season: Pick<Season, 'phase' | 'endsOn' | 'rules' | 'me'>,
+  today: string,
+): { from: string; text: string } | null {
+  if (season.phase !== 'running' || !season.me) return null;
+  const start = season.me.startsOn;
+  if (today < start) return null;
+  const days = Math.round((Date.parse(today) - Date.parse(start)) / 86_400_000);
+  const weeks = season.rules.checkinEveryWeeks;
+  if (weeks === null) {
+    return days <= 2 ? { from: start, text: 'zum Saisonstart' } : null;
+  }
+  const section = Math.floor(days / (7 * weeks));
+  return section === 0
+    ? { from: start, text: 'zum Saisonstart' }
+    : { from: addGoalDays(start, section * 7 * weeks), text: 'für die Saison fällig' };
+}
+
+/**
+ * The weigh-in the running season asks me for on a day: at my start (during the start
+ * window), as the baseline for a weight goal's start value. Later weeks follow my own
+ * weigh days. null: nothing to ask.
+ */
+export function seasonWeighRequest(
+  season: Pick<Season, 'phase' | 'me'>,
+  today: string,
+): { from: string; text: string } | null {
+  if (season.phase !== 'running' || !season.me) return null;
+  const start = season.me.startsOn;
+  if (today < start || today > addGoalDays(start, 2)) return null;
+  return { from: start, text: 'zum Saisonstart' };
+}
+
+/**
  * Whether "Bereit" locks my goals at once: I entered late, or the season runs and its start
  * window is over.
  */

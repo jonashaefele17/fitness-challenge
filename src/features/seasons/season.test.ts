@@ -16,6 +16,7 @@ import {
   inStartWindow,
   readyLocks,
   seasonCheckinRequest,
+  seasonWeighRequest,
   startWindowUntil,
   seasonGoalsByPerson,
   seasonPhase,
@@ -470,5 +471,13 @@ describe('strength', () => {
     expect(seasonCheckinRequest(noRule, '2026-12-09')?.text).toBe('zum Saisonstart');
     expect(seasonCheckinRequest(noRule, '2026-12-10')).toBeNull();
     expect(seasonCheckinRequest(season({ phase: 'running', me: null }), '2026-12-07')).toBeNull();
+    // Weighing: only at the start (the first 3 days).
+    expect(seasonWeighRequest(running, '2026-12-07')).toEqual({
+      from: '2026-12-07',
+      text: 'zum Saisonstart',
+    });
+    expect(seasonWeighRequest(running, '2026-12-09')?.from).toBe('2026-12-07');
+    expect(seasonWeighRequest(running, '2026-12-10')).toBeNull();
+    expect(seasonWeighRequest(season({ me }), '2026-12-07')).toBeNull();
   });
 });

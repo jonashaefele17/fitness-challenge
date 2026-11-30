@@ -189,6 +189,21 @@ export function seasonCheckinRequest(
 }
 
 /**
+ * The weigh-in the running season asks me for on a day: at my start (during the start
+ * window), as the baseline for a weight goal's start value. Later weeks follow my own
+ * weigh days. null: nothing to ask.
+ */
+export function seasonWeighRequest(
+  season: Pick<Season, 'phase' | 'me'>,
+  today: string,
+): { from: string; text: string } | null {
+  if (season.phase !== 'running' || !season.me) return null;
+  const start = season.me.startsOn;
+  if (today < start || today > addGoalDays(start, 2)) return null;
+  return { from: start, text: 'zum Saisonstart' };
+}
+
+/**
  * Whether "Bereit" locks my goals at once: I entered late, or the season runs and its start
  * window is over.
  */

@@ -6,7 +6,12 @@ import { goalTodayKey } from '@/features/goals';
 import { CheckIn } from '@/features/habits';
 import { NotificationBell, RecentNotifications } from '@/features/notifications';
 import { useMyProfile } from '@/features/profile';
-import { currentSeason, seasonCheckinRequest, useSeasons } from '@/features/seasons';
+import {
+  currentSeason,
+  seasonCheckinRequest,
+  seasonWeighRequest,
+  useSeasons,
+} from '@/features/seasons';
 import { Screen } from '@/shared/ui';
 import { targetParams, useOpenTarget } from '../targets';
 import { TodayHero } from '../today/TodayHero';
@@ -33,6 +38,7 @@ export function TodayRoute() {
   const [day] = useState(goalTodayKey);
   const season = currentSeason(useSeasons().data ?? []);
   const checkinRequest = season ? seasonCheckinRequest(season, day) : null;
+  const weighRequest = season ? seasonWeighRequest(season, day) : null;
 
   return (
     <Screen
@@ -50,7 +56,7 @@ export function TodayRoute() {
             setParams({}, { replace: true });
           }}
         />
-        <WeighTodayCard />
+        <WeighTodayCard request={weighRequest} />
         <CheckinTodayCard request={checkinRequest} />
         <TodayUpcoming autoOpenSetup={!linkAtMount && !bellOpen} />
         <WeekStrip />

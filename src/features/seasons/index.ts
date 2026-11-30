@@ -44,6 +44,7 @@ export {
   inStartWindow,
   readyLocks,
   seasonCheckinRequest,
+  seasonWeighRequest,
   startWindowUntil,
   seasonGoalsByPerson,
   seasonPhase,

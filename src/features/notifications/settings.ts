@@ -52,7 +52,9 @@ export function isReminder(event: string): boolean {
     event === 'body_checkin_reminder' ||
     event === 'season_ready_reminder' ||
     event === 'season_started' ||
-    event === 'season_stage_started'
+    event === 'season_stage_started' ||
+    event === 'season_start_value' ||
+    event === 'season_start_value_conflict'
   );
 }
 
@@ -113,6 +115,10 @@ export function describeNotification(
       return 'Neue Etappe – Zeit zum Anpassen';
     case 'season_goal_corrected':
       return 'hat dein Saisonziel korrigiert';
+    case 'season_start_value':
+      return 'Startwert deines Saisonziels gesetzt';
+    case 'season_start_value_conflict':
+      return 'Gemessener Startwert passt nicht zum Ziel – bitte anpassen';
     case 'season_habit_edit_open':
       return 'gibt die Regel deines Saison-Habits für 24 Stunden frei';
     case 'season_habit_changed':

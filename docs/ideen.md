@@ -98,7 +98,7 @@ Für den Pilot nicht nötig; festgehalten am 23.11.2026 beim Echtzeit-Umbau des 
 
 ## Saisons
 
-- [ ] Start-Zwischenstand: geführter Ablauf am ersten Tag der Saison (Waage, Maße, Fotos in einem Durchgang); die Startwerte der Gewichts- und Maß-Ziele kommen fest aus dieser Messung statt aus einer Eingabe. Bis dahin: am ersten Tag messen und den Startwert im Startfenster (die ersten 3 Tage) selbst anpassen. (Jonas, 29.11.2026)
+- [ ] Start-Zwischenstand als ein geführter Ablauf am ersten Tag der Saison (Waage, Maße, Fotos in einem Durchgang). Gebaut ist seit 30.11.2026: Aufforderung zu Wiegen und Zwischenstand auf „Heute“, und die erste Messung im Startfenster setzt den Startwert. Offen ist nur der gemeinsame Ablauf. (Jonas, 29.11.2026)
 - [ ] Zwischenstand-Rhythmus: Tag des ersten Zwischenstands wählbar bzw. von der Saison vorgegeben (heute: sofort fällig, sobald der Rhythmus eingeschaltet wird).
 
 ### Saison-Rückblick (mit dem Saisons-Baustein bauen, berechnet als `season_recap`)

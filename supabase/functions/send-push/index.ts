@@ -89,6 +89,11 @@ function describe(item: PushItem): string {
       return 'Neue Etappe – Zeit zum Anpassen';
     case 'season_goal_corrected':
       return 'hat dein Saisonziel korrigiert';
+    // In-app only (never pushed); kept in sync with the app's texts.
+    case 'season_start_value':
+      return 'Startwert deines Saisonziels gesetzt';
+    case 'season_start_value_conflict':
+      return 'Gemessener Startwert passt nicht zum Ziel – bitte anpassen';
     case 'season_habit_edit_open':
       return 'gibt die Regel deines Saison-Habits für 24 Stunden frei';
     case 'season_habit_changed':

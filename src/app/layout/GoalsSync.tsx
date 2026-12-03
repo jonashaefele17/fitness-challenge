@@ -9,7 +9,8 @@ import { trainingKeys } from '@/features/training';
 /**
  * Goals are computed in SQL from trainings, weight, check-ins and habits. Whenever those
  * modules refresh their data after a change (they invalidate their own queries), the goals
- * follow: one invalidation per burst, and only goals on screen refetch. The modules stay
+ * follow: one invalidation per burst, and only goals on screen refetch. Habits follow the
+ * trainings the same way (a habit can count them). The modules stay
  * unaware of each other; this is the composition at app level (rule 14).
  */
 export function GoalsSync() {
@@ -20,12 +21,25 @@ export function GoalsSync() {
     const sources = [trainingKeys.all(userId), bodyKeys.all(userId), habitKeys.all(userId)];
     const fromSource = (key: readonly unknown[]) =>
       sources.some((source) => source.every((part, i) => key[i] === part));
+    const trainings = trainingKeys.all(userId);
+    let habitsToo = false;
+    let own = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (event.type !== 'updated' || event.action.type !== 'invalidate') return;
-      if (!fromSource(event.query.queryKey as readonly unknown[])) return;
+      if (own || event.type !== 'updated' || event.action.type !== 'invalidate') return;
+      const key = event.query.queryKey as readonly unknown[];
+      if (!fromSource(key)) return;
+      if (trainings.every((part, i) => key[i] === part)) habitsToo = true;
       timer ??= setTimeout(() => {
         timer = null;
+        // A habit can count trainings ("Sport 2/4"), also computed in SQL.
+        if (habitsToo) {
+          // Our own invalidation is not a new change to follow.
+          own = true;
+          void queryClient.invalidateQueries({ queryKey: habitKeys.all(userId) });
+          own = false;
+        }
+        habitsToo = false;
         void queryClient.invalidateQueries({ queryKey: goalKeys.all(userId) });
       }, 0);
     });

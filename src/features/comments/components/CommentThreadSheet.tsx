@@ -319,7 +319,15 @@ function Composer({
   function send() {
     const body = text.trim();
     if (!body) return;
-    post.mutate({ body, parentId: replyTo?.id ?? null, mentionIds: resolveMentions(body, others) });
+    post.mutate(
+      { body, parentId: replyTo?.id ?? null, mentionIds: resolveMentions(body, others) },
+      {
+        // Not sent: the text comes back instead of having to be typed again.
+        onError: () => {
+          setText((current) => current || body);
+        },
+      },
+    );
     setText('');
     onSent();
   }

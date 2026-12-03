@@ -1,10 +1,13 @@
 import { AppGate } from './AppGate';
+import { ErrorBoundary } from './ErrorScreen';
 import { Providers } from './providers';
 
 export function App() {
   return (
-    <Providers>
-      <AppGate />
-    </Providers>
+    <ErrorBoundary>
+      <Providers>
+        <AppGate />
+      </Providers>
+    </ErrorBoundary>
   );
 }

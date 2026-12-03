@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router';
+import { ErrorScreen } from './ErrorScreen';
 import { AppShell } from './layout/AppShell';
 import { paths } from './paths';
 import { EditWorkoutRoute } from './routes/EditWorkoutRoute';
@@ -15,6 +16,7 @@ export const router = createBrowserRouter(
   [
     {
       element: <AppShell />,
+      errorElement: <ErrorScreen />,
       children: [
         { index: true, element: <Navigate to={paths.today} replace /> },
         { path: paths.today, element: <TodayRoute /> },

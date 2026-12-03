@@ -26,3 +26,14 @@ export function formatMinutes(minutes: number): string {
   const m = minutes % 60;
   return `${String(h)}:${String(m).padStart(2, '0')} h`;
 }
+
+const dayLabel = new Intl.DateTimeFormat('de', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'numeric',
+});
+
+/** "Mo., 30.11." */
+export function formatDay(day: string): string {
+  return dayLabel.format(new Date(`${day}T12:00:00`));
+}

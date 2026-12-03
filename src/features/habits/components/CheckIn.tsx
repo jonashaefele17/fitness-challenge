@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { cn, showToast } from '@/shared/lib';
-import { Button, CheckIcon, ChevronLeftIcon, Sheet } from '@/shared/ui';
+import { Button, CheckIcon, ChevronLeftIcon, ChevronRightIcon, Sheet } from '@/shared/ui';
 import { useHabitDays, useHabitWeeks, useMyHabits, useSetHabitEntry } from '../api/useHabits';
-import { todayKey } from '../dates';
+import { formatDay, todayKey } from '../dates';
 import { ruleText, startValue, valueText } from '../habitText';
 import type { Habit, HabitDay, HabitValue, HabitWeek } from '../types';
 import { HabitInput } from './HabitInput';
@@ -13,28 +13,31 @@ interface Item {
   week: HabitWeek | undefined;
 }
 
-/** Today's habits in check-in order: morning first, then the order of my list. */
-function useToday(today: string): Item[] {
+/** A day's habits in check-in order: morning first, then the order of my list. */
+function useDayItems(onDate: string): Item[] {
   const habits = (useMyHabits().data ?? []).filter((h) => !h.archived);
-  const days = useHabitDays(today, today).data ?? [];
-  const weeks = useHabitWeeks(today, today).data ?? [];
+  const days = useHabitDays(onDate, onDate).data ?? [];
+  const weeks = useHabitWeeks(onDate, onDate).data ?? [];
   return habits
     .flatMap((habit) => {
       const day = days.find((d) => d.habitId === habit.id);
       if (!day || day.paused || (!day.due && day.frequency !== 'weekly')) return [];
+      // A past day is judged by the definition of that day; the input here is built from
+      // today's. If the kind of input changed in between, that day cannot be entered.
+      if (day.inputType !== habit.current.inputType) return [];
       return [{ habit, day, week: weeks.find((w) => w.habitId === habit.id) }];
     })
     .sort((a, b) => Number(a.day.timeOfDay === 'evening') - Number(b.day.timeOfDay === 'evening'));
 }
 
-/** Not answered yet today (weekly: nothing today and the week's target not reached). */
+/** Not answered yet that day (weekly: nothing today and the week's target not reached). */
 function isOpen(item: Item): boolean {
   return item.day.frequency === 'weekly'
     ? item.day.value === null && item.week?.state !== 'done'
     : item.day.state === 'open';
 }
 
-/** Done today (weekly: done today or the week's target reached). */
+/** Done that day (weekly: done that day or the week's target reached). */
 function isDone(item: Item): boolean {
   return item.day.state === 'done' || item.week?.state === 'done';
 }
@@ -52,7 +55,7 @@ export function CheckIn({
   onOpened?: () => void;
 } = {}) {
   const [today] = useState(todayKey);
-  const items = useToday(today);
+  const items = useDayItems(today);
   const [start, setStart] = useState<number | null>(null);
   const askable = items.filter((i) => i.day.source !== 'training');
   // From a reminder: open at that habit once today's habits are known.
@@ -114,12 +117,57 @@ export function CheckIn({
       <CheckInFlow
         items={askable}
         start={start}
-        today={today}
+        day={today}
+        isToday
         onClose={() => {
           setStart(null);
         }}
       />
     </section>
+  );
+}
+
+/** The index the check-in starts at: the first open question, else the first. */
+function firstOpen(askable: Item[]): number {
+  return Math.max(0, askable.findIndex(isOpen));
+}
+
+/**
+ * A day's habits as one row ("3 von 5"); a tap opens the check-in for that day, so a
+ * forgotten day can be entered afterwards (calendar day sheet, Ich → Habits). Nothing for
+ * days still to come or days without habits to answer.
+ */
+export function DayHabits({ day, label = 'Habits' }: { day: string; label?: string }) {
+  const [today] = useState(todayKey);
+  const askable = useDayItems(day).filter((i) => i.day.source !== 'training');
+  const [start, setStart] = useState<number | null>(null);
+  if (day > today || askable.length === 0) return null;
+  const done = askable.filter(isDone).length;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setStart(firstOpen(askable));
+        }}
+        className="flex min-h-tap w-full items-center gap-3 rounded-card bg-surface-2 px-4 py-2 text-left active:bg-surface-3"
+      >
+        <span className="flex-1 text-subhead text-text-muted">{label}</span>
+        <span className="text-subhead font-semibold tabular-nums">
+          {done} von {askable.length}
+        </span>
+        <ChevronRightIcon aria-hidden className="shrink-0 text-text-subtle" />
+      </button>
+      <CheckInFlow
+        items={askable}
+        start={start}
+        day={day}
+        isToday={day === today}
+        onClose={() => {
+          setStart(null);
+        }}
+      />
+    </>
   );
 }
 
@@ -165,12 +213,15 @@ function Tile({ item, onOpen }: { item: Item; onOpen: () => void }) {
 function CheckInFlow({
   items,
   start,
-  today,
+  day,
+  isToday,
   onClose,
 }: {
   items: Item[];
   start: number | null;
-  today: string;
+  /** The day the answers are saved for. */
+  day: string;
+  isToday: boolean;
   onClose: () => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -197,7 +248,7 @@ function CheckInFlow({
 
   function save(value: HabitValue | null) {
     if (item && value) {
-      setEntry.mutate({ habitId: item.habit.id, onDate: today, value });
+      setEntry.mutate({ habitId: item.habit.id, onDate: day, value });
     }
     go(index + 1);
   }
@@ -209,7 +260,7 @@ function CheckInFlow({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title="Check-in"
+      title={isToday ? 'Check-in' : `Check-in · ${formatDay(day)}`}
       // One height for every question: the sheet does not jump between them.
       className="min-h-sheet-min"
     >
@@ -237,7 +288,7 @@ function CheckInFlow({
             <h3 className="text-title-2 font-bold">{item.habit.current.name}</h3>
             <span className="text-subhead text-text-muted">
               {item.day.frequency === 'weekly'
-                ? `Heute gemacht? · ${String(item.week?.doneDays ?? 0)}/${String(item.week?.target ?? 0)} diese Woche`
+                ? `${isToday ? 'Heute' : 'An dem Tag'} gemacht? · ${String(item.week?.doneDays ?? 0)}/${String(item.week?.target ?? 0)} ${isToday ? 'diese' : 'in der'} Woche`
                 : ruleText(item.habit.current)}
             </span>
           </div>

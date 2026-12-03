@@ -1,4 +1,4 @@
-export { CheckIn } from './components/CheckIn';
+export { CheckIn, DayHabits } from './components/CheckIn';
 export { HabitsOverview } from './components/HabitsOverview';
 export { HabitsSettings, Pauses as HabitPauses } from './components/HabitsSettings';
 export { habitKeys } from './api/useHabits';

@@ -5,7 +5,7 @@ import { useHabitDays, useHabitSummary, useHabitWeeks, useMyHabits } from '../ap
 import { cellClass, mondayOf, percent } from '../cells';
 import { HabitCompareContext } from '../compare';
 import { figures, trend } from '../figures';
-import { addDays, todayKey } from '../dates';
+import { addDays, formatDay, todayKey } from '../dates';
 import type { Habit, HabitWeek } from '../types';
 import {
   HabitChecklistShare,
@@ -14,6 +14,7 @@ import {
   HabitNights,
   HabitWeekBars,
 } from './HabitCharts';
+import { DayHabits } from './CheckIn';
 import { HabitCompareView } from './HabitCompareView';
 import { HabitsSettings } from './HabitsSettings';
 
@@ -31,6 +32,7 @@ export function HabitsOverview() {
   const archived = all.filter((h) => h.archived);
   const [managing, setManaging] = useState(false);
   const [open, setOpen] = useState<Habit | null>(null);
+  const [catchingUp, setCatchingUp] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +43,14 @@ export function HabitsOverview() {
       ) : (
         <>
           <ThisWeek habits={habits} today={today} onOpen={setOpen} />
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setCatchingUp(true);
+            }}
+          >
+            Tag nachtragen
+          </Button>
           <StickingWithIt habits={habits} today={today} onOpen={setOpen} />
         </>
       )}
@@ -79,6 +89,16 @@ export function HabitsOverview() {
       <Sheet open={managing} onOpenChange={setManaging} title="Habits verwalten">
         <HabitsSettings />
       </Sheet>
+      <Sheet open={catchingUp} onOpenChange={setCatchingUp} title="Tag nachtragen">
+        <div className="flex flex-col gap-2 pt-1">
+          {Array.from({ length: CATCH_UP_DAYS }, (_, i) => addDays(today, -1 - i)).map((day, i) => (
+            <DayHabits key={day} day={day} label={i === 0 ? 'Gestern' : formatDay(day)} />
+          ))}
+          <p className="text-footnote text-text-muted">
+            Ältere Tage: im Kalender den Tag antippen.
+          </p>
+        </div>
+      </Sheet>
       <HabitDetailSheet
         habit={open}
         today={today}
@@ -89,6 +109,9 @@ export function HabitsOverview() {
     </div>
   );
 }
+
+/** How many days back "Tag nachtragen" lists (older days: the calendar's day sheet). */
+const CATCH_UP_DAYS = 7;
 
 const LETTERS = ['M', 'D', 'M', 'D', 'F', 'S', 'S'];
 

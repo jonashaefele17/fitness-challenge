@@ -3,7 +3,7 @@ import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { todayKey } from '../dates';
 import type { Habit, HabitDay } from '../types';
-import { CheckIn } from './CheckIn';
+import { CheckIn, DayHabits } from './CheckIn';
 
 const habit: Habit = {
   id: 'habit-1',
@@ -41,11 +41,13 @@ const day: HabitDay = {
   state: 'open',
 };
 
+const mutate = vi.hoisted(() => vi.fn());
+
 vi.mock('../api/useHabits', () => ({
   useMyHabits: () => ({ data: [habit] }),
   useHabitDays: () => ({ data: [day] }),
   useHabitWeeks: () => ({ data: [] }),
-  useSetHabitEntry: () => ({ mutate: vi.fn() }),
+  useSetHabitEntry: () => ({ mutate }),
 }));
 
 // jsdom has no ResizeObserver; the sheet only uses it to follow its content's height.
@@ -95,5 +97,26 @@ describe('CheckIn from a reminder link', () => {
     // Give a reopening render the chance to happen.
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('DayHabits', () => {
+  it('saves the answer for the day it was opened for', async () => {
+    render(<DayHabits day="2026-11-20" />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Habits/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('20.11.');
+    fireEvent.click(screen.getByRole('button', { name: 'Ja' }));
+
+    expect(mutate).toHaveBeenCalledWith({
+      habitId: 'habit-1',
+      onDate: '2026-11-20',
+      value: { done: true },
+    });
+  });
+
+  it('shows nothing for a day still to come', () => {
+    const { container } = render(<DayHabits day="2999-01-01" />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

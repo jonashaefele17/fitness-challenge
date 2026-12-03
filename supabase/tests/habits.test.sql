@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -182,6 +182,16 @@ select is((select count(*) from public.habit_stats('11111111-1111-4111-8111-1111
 select throws_ok(
   $$select public.set_habit_entry(tests.habit('Schlaf'), '2026-12-06', '{"start":"23:00","end":"07:00"}')$$,
   '42501', 'habit_not_found', 'nor writes into them');
+
+-- Options are checked: the shared jobs cast them later.
+select throws_ok(
+  $$select public.save_habit(null, tests.template('supplements'), '2026-11-30',
+      '{"options": [{"key": "a", "label": "A", "remindAt": "abc"}]}')$$,
+  'P0001', 'invalid_options', 'a reminder time that is no time is refused');
+select throws_ok(
+  $$select public.save_habit(null, tests.template('nutrition'), '2026-11-30',
+      '{"options": {"key": "a"}}')$$,
+  'P0001', 'invalid_options', 'options that are no list are refused');
 
 select * from finish();
 rollback;

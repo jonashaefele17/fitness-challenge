@@ -5,6 +5,7 @@ export const trainingIconKeys = [
   'run',
   'bike',
   'football',
+  'basketball',
   'table_tennis',
   'mobility',
   'generic',

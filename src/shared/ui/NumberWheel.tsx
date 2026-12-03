@@ -6,6 +6,7 @@ import {
   useReducedMotion,
 } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { cn, hapticTick } from '@/shared/lib';
 
 /** Height of one value row in px (the wheel's step distance). */
@@ -84,10 +85,14 @@ export function NumberWheel({
   const inputRef = useRef<HTMLInputElement>(null);
   // The draft that was last reported, so the same text is not reported twice.
   const committedDraft = useRef<string | null>(null);
+  // Whether a touch began since the field opened, to tell the opening tap's own click apart.
+  const touchedSinceOpen = useRef(false);
 
   function commitDraft() {
     if (committedDraft.current === draft) return;
     committedDraft.current = draft;
+    // An emptied field keeps the value it had (Number('') would be 0).
+    if (draft.trim() === '') return;
     const parsed = parse(draft);
     if (Number.isFinite(parsed) && parsed >= 0) {
       onChange(Math.min(max ?? parsed, Math.max(min ?? parsed, parsed)));
@@ -103,9 +108,13 @@ export function NumberWheel({
     const outside = (event: Event) =>
       !(event.target instanceof Node && inputRef.current?.contains(event.target));
     const onPointerDown = (event: PointerEvent) => {
+      touchedSinceOpen.current = true;
       if (outside(event)) commitDraft();
     };
     const onClick = (event: MouseEvent) => {
+      // The tap that opened the field still ends in a click – on whatever is left under
+      // the finger now that the wheel is gone. That one must not close the field again.
+      if (!touchedSinceOpen.current) return;
       if (outside(event)) setEditing(false);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
@@ -130,7 +139,25 @@ export function NumberWheel({
     if (anchor === null) y.set(0);
   }, [anchor, y]);
 
+  // A press that did not turn into a drag is a tap.
+  const dragged = useRef(false);
+
+  // Opens the field and focuses it inside the touch's own event: iOS only brings up the
+  // keyboard for a focus that happens during the tap. (Motion reports its onTap a frame
+  // later, which left the field without keyboard until it was tapped a second time.)
+  function startTyping() {
+    touchedSinceOpen.current = false;
+    committedDraft.current = null;
+    flushSync(() => {
+      setDraft(value === null ? '' : format(value));
+      setEditing(true);
+    });
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }
+
   function startGesture() {
+    dragged.current = true;
     setSpinning(true);
     // Grabbing a still-rolling wheel continues from where it is.
     setAnchor((current) => current ?? value ?? emptyStart);
@@ -202,6 +229,13 @@ export function NumberWheel({
         disabled ? 'pointer-events-none' : 'touch-none',
         spinning && 'bg-surface-3',
       )}
+      onPointerDown={() => {
+        dragged.current = false;
+      }}
+      onPointerUp={(event) => {
+        if (!event.isPrimary || dragged.current || spinning) return;
+        startTyping();
+      }}
     >
       <motion.div
         className="absolute inset-x-0 top-1/2"
@@ -212,12 +246,6 @@ export function NumberWheel({
         onDragStart={startGesture}
         onDragEnd={(_, info) => {
           settle(info.velocity.y);
-        }}
-        onTap={() => {
-          if (spinning) return;
-          setDraft(value === null ? '' : format(value));
-          committedDraft.current = null;
-          setEditing(true);
         }}
       >
         {items.map((index) => (

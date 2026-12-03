@@ -76,7 +76,8 @@ export function NumberWheel({
     max === undefined ? RANGE : Math.min(RANGE, Math.floor((max - base) / step + 1e-9)),
   );
 
-  const round = (n: number) => Math.round(n * 100) / 100;
+  // Three decimals: weight stacks go in steps of 0.625 kg.
+  const round = (n: number) => Math.round(n * 1000) / 1000;
   const indexAt = (offset: number) => Math.round(-offset / ITEM_PX);
   const clampIndex = (index: number) => Math.min(maxIndex, Math.max(minIndex, index));
   const [lastIndex, setLastIndex] = useState(0);

@@ -1,6 +1,6 @@
 import type { ExerciseMeasure, PreviousSet, WorkoutItem, WorkoutSet } from './types';
 
-const kgFormat = new Intl.NumberFormat('de', { maximumFractionDigits: 2 });
+const kgFormat = new Intl.NumberFormat('de', { maximumFractionDigits: 3 });
 
 /** "72,5" */
 export function formatKg(value: number | null): string {

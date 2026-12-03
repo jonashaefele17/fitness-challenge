@@ -77,3 +77,21 @@ describe('NumberWheel typing', () => {
     expect(onChange).toHaveBeenCalledWith(55);
   });
 });
+
+describe('NumberWheel steps', () => {
+  it('keeps three decimals for steps of 0.625', () => {
+    render(
+      <NumberWheel
+        value={1.25}
+        suggested={false}
+        step={0.625}
+        label="Gewicht"
+        format={String}
+        parse={Number}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('1.875')).toBeTruthy();
+    expect(screen.getByText('0.625')).toBeTruthy();
+  });
+});

@@ -165,11 +165,11 @@ select throws_ok(
     ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002',
      '22222222-2222-4222-8222-222222222222')$$,
   '42501', null, 'nobody adds devices to someone else''s private place');
-update public.devices set weight_step = 1.25 where id = 'd0000000-0000-4000-8000-000000000002';
+update public.devices set weight_step = 0.625 where id = 'd0000000-0000-4000-8000-000000000002';
 update public.devices set weight_step = 99 where id = 'd0000000-0000-4000-8000-000000000001';
 select is(
   (select weight_step from public.devices where id = 'd0000000-0000-4000-8000-000000000002'),
-  1.25::numeric, 'members may edit devices at public studios');
+  0.625::numeric, 'members may edit devices at public studios');
 select is(
   (select weight_step from public.devices where id = 'd0000000-0000-4000-8000-000000000001'),
   null::numeric, 'devices at someone else''s private place stay untouched');

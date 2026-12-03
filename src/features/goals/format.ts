@@ -13,10 +13,10 @@ const oneDecimal = new Intl.NumberFormat('de', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
-/** A set's real weight: plates go down to 1,25 kg ("58,75"). */
+/** A set's real weight: weight stacks go down to 0,625 kg ("58,75", "5,625"). */
 const setWeight = new Intl.NumberFormat('de', {
   minimumFractionDigits: 1,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 3,
 });
 const upToOneDecimal = new Intl.NumberFormat('de', { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('de', { maximumFractionDigits: 0 });

@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useUserId } from '@/features/auth';
+import { showToast } from '@/shared/lib';
 import { supabase } from '@/shared/lib/supabase';
 import type { Json } from '@/shared/types/database';
 import { timeZone, todayKey } from '../dates';
@@ -300,6 +301,12 @@ export function useHabitWeeks(from: string, to: string, personId?: string) {
   return useQuery(habitWeeksOptions(userId, from, to, personId ?? userId));
 }
 
+/** Never fail silently: what was shown as saved is taken back by the refresh. */
+function saveFailed(error: unknown) {
+  console.error('Saving a habit change failed', error);
+  showToast('Konnte nicht gespeichert werden – bitte nochmal.');
+}
+
 function useRefresh() {
   const queryClient = useQueryClient();
   const userId = useUserId();
@@ -355,6 +362,7 @@ export function useArchiveHabit() {
       });
       if (error) throw error;
     },
+    onError: saveFailed,
     onSettled: refresh,
   });
 }
@@ -385,6 +393,7 @@ export function useSetHabitEntry() {
         ),
       );
     },
+    onError: saveFailed,
     onSettled: refresh,
   });
 }
@@ -421,6 +430,7 @@ export function useAddPause() {
       });
       if (error) throw error;
     },
+    onError: saveFailed,
     onSettled: refresh,
   });
 }
@@ -432,6 +442,7 @@ export function useRemovePause() {
       const { error } = await supabase.from('habit_pauses').delete().eq('id', pauseId);
       if (error) throw error;
     },
+    onError: saveFailed,
     onSettled: refresh,
   });
 }
@@ -555,6 +566,7 @@ export function useSaveReminders() {
       });
       if (error) throw error;
     },
+    onError: saveFailed,
     onSettled: refresh,
   });
 }

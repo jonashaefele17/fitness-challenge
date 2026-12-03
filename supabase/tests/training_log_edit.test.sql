@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('11111111-1111-4111-8111-111111111111', 'a1@test.local'),
@@ -147,6 +147,29 @@ select is(
   'the workout and its card are back on their day');
 select is((select count(*) from public.comments where body = 'Gut!'), 1::bigint,
   'the comment on the set is still there');
+
+-- A snapshot must not reach into someone else's workout.
+insert into tests.ids
+select 'i', id from public.workout_items where workout_id = (select id from tests.ids where key = 'w');
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "22222222-2222-4222-8222-222222222222", "role": "authenticated"}';
+insert into tests.ids values ('w2', public.log_past_workout(
+  (select id from public.training_types where name = 'Laufen' and owner_id is null),
+  now() - interval '2 hours', 1800));
+select throws_ok(
+  $$select public.restore_workout((select id from tests.ids where key = 'w2'),
+      jsonb_build_object('startedAt', now() - interval '2 hours', 'endedAt', now(),
+        'durationSeconds', 1800, 'items', jsonb_build_array(jsonb_build_object(
+          'id', (select id from tests.ids where key = 'i'),
+          'exerciseId', 'e0000000-0000-4000-8000-000000000001', 'position', 0,
+          'sets', jsonb_build_array(jsonb_build_object(
+            'id', gen_random_uuid(), 'position', 0, 'weightKg', 500, 'reps', 1,
+            'completedAt', now()))))))$$,
+  '42501', 'not_workout_owner', 'a snapshot naming an exercise of another workout is refused');
+reset role;
+select is(
+  (select count(*) from public.workout_sets where item_id = (select id from tests.ids where key = 'i')),
+  4::bigint, 'and the other person''s sets are untouched');
 
 select * from finish();
 rollback;

@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useUserId } from '@/features/auth';
 import { useUnreadCount } from '@/features/notifications';
-import { trainingKeys, useActiveWorkout } from '@/features/training';
+import { trainingKeys, useActiveWorkout, workoutMutationKey } from '@/features/training';
 import { showToast } from '@/shared/lib';
 import { paths } from '../paths';
 
@@ -22,26 +22,31 @@ export function ActiveWorkoutSync() {
   const lastUnread = useRef(unread);
   const lastActiveId = useRef<string | null | undefined>(undefined);
 
+  // While my own edits are still being written, a re-read would show the workout without
+  // them (ticked sets jump back). Then there is a workout on screen anyway – skip it.
+  const reread = useCallback(() => {
+    if (queryClient.isMutating({ mutationKey: workoutMutationKey }) > 0) return;
+    void queryClient.invalidateQueries({ queryKey: trainingKeys.active(userId) });
+  }, [queryClient, userId]);
+
   // Something new concerns me: maybe a workout started for me.
   useEffect(() => {
     if (unread !== undefined && lastUnread.current !== undefined && unread > lastUnread.current) {
-      void queryClient.invalidateQueries({ queryKey: trainingKeys.active(userId) });
+      reread();
     }
     lastUnread.current = unread;
-  }, [unread, queryClient, userId]);
+  }, [unread, reread]);
 
   // Back in the app: re-read it as well (the notification may have come while away).
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
-        void queryClient.invalidateQueries({ queryKey: trainingKeys.active(userId) });
-      }
+      if (document.visibilityState === 'visible') reread();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [queryClient, userId]);
+  }, [reread]);
 
   // A running workout appeared that I did not open myself.
   const activeId = active?.id ?? null;

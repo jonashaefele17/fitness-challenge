@@ -36,6 +36,10 @@ const ACTIVE_SELECT = `
  * immediately (optimistic).
  */
 const WORKOUT_SCOPE = { id: 'active-workout' } as const;
+/** Marks the edits of the running workout, so others can tell whether some are still queued. */
+export const workoutMutationKey = ['active-workout-edit'] as const;
+/** Workouts (query keys) to re-read once no edit is queued any more. */
+const resyncWhenIdle = new Map<string, QueryKey>();
 
 const num = (value: number | string | null): number | null =>
   value === null ? null : Number(value);
@@ -141,6 +145,7 @@ function useActiveMutation<TInput>(
   const key = useContext(WorkoutCacheContext) ?? activeKey;
   return useMutation({
     mutationFn,
+    mutationKey: workoutMutationKey,
     scope: WORKOUT_SCOPE,
     onMutate: async (input: TInput) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -153,9 +158,18 @@ function useActiveMutation<TInput>(
       // Never fail silently: tell the user and resync with the server.
       console.error('Saving the workout failed', error);
       showToast('Konnte nicht gespeichert werden – bitte nochmal.');
-      void queryClient.invalidateQueries({ queryKey: key });
     },
-    onSettled: () => (refetch ? queryClient.invalidateQueries({ queryKey: key }) : undefined),
+    onSettled: (_data, error) => {
+      // Edits are written one after the other. Re-reading while some are still queued would
+      // show the workout without them (ticked sets jump back), so a resync – after an error
+      // (the rollback above may have taken later edits with it) or when the edit asks for
+      // it – waits for the last one of the burst.
+      if (refetch || error) resyncWhenIdle.set(JSON.stringify(key), key);
+      if (queryClient.isMutating({ mutationKey: workoutMutationKey }) > 1) return;
+      const keys = [...resyncWhenIdle.values()];
+      resyncWhenIdle.clear();
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
 
@@ -207,21 +221,27 @@ export function useLogDurationEntry() {
         p_training_type_id: input.trainingTypeId,
       });
       if (error) throw error;
-      const { error: updateError } = await supabase
-        .from('workouts')
-        .update({
-          duration_seconds: Math.round(input.durationMinutes * 60),
-          distance_m: input.distanceKm !== undefined ? Math.round(input.distanceKm * 1000) : null,
-          intensity: input.intensity ?? null,
-          note: input.note?.trim() ? input.note.trim() : null,
-          variant: input.variant ?? null,
-        })
-        .eq('id', data.id);
-      if (updateError) throw updateError;
-      const { error: finishError } = await supabase.rpc('finish_workout', {
-        p_workout_id: data.id,
-      });
-      if (finishError) throw finishError;
+      try {
+        const { error: updateError } = await supabase
+          .from('workouts')
+          .update({
+            duration_seconds: Math.round(input.durationMinutes * 60),
+            distance_m: input.distanceKm !== undefined ? Math.round(input.distanceKm * 1000) : null,
+            intensity: input.intensity ?? null,
+            note: input.note?.trim() ? input.note.trim() : null,
+            variant: input.variant ?? null,
+          })
+          .eq('id', data.id);
+        if (updateError) throw updateError;
+        const { error: finishError } = await supabase.rpc('finish_workout', {
+          p_workout_id: data.id,
+        });
+        if (finishError) throw finishError;
+      } catch (error) {
+        // Never leave a running workout behind: it would block every further start.
+        await supabase.from('workouts').delete().eq('id', data.id).eq('status', 'active');
+        throw error;
+      }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all(userId) }),
   });
@@ -253,6 +273,10 @@ export function useFinishWorkout() {
       queryClient.setQueryData(trainingKeys.active(userId), null);
       void queryClient.invalidateQueries({ queryKey: trainingKeys.all(userId) });
     },
+    onError: (error) => {
+      console.error('Finishing the workout failed', error);
+      showToast('Training konnte nicht beendet werden – bitte nochmal.');
+    },
   });
 }
 
@@ -267,6 +291,10 @@ export function useDiscardWorkout() {
     },
     onSuccess: () => {
       queryClient.setQueryData(trainingKeys.active(userId), null);
+    },
+    onError: (error) => {
+      console.error('Discarding the workout failed', error);
+      showToast('Training konnte nicht verworfen werden – bitte nochmal.');
     },
   });
 }

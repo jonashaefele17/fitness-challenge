@@ -153,7 +153,7 @@ delete from public.device_type_exercises
  where device_type_id = '70000000-0000-4000-8000-000000000001';
 select is((select count(*) from public.device_type_exercises), 2::bigint,
   'nobody removes exercise links someone else added');
-select is((select count(*) from public.training_types), 8::bigint,
+select is((select count(*) from public.training_types), 9::bigint,
   'group mates see default and personal training types');
 select is((select count(*) from public.user_device_settings), 0::bigint,
   'device settings stay private');
@@ -165,11 +165,11 @@ select throws_ok(
     ('10000000-0000-4000-8000-000000000002', '70000000-0000-4000-8000-000000000002',
      '22222222-2222-4222-8222-222222222222')$$,
   '42501', null, 'nobody adds devices to someone else''s private place');
-update public.devices set weight_step = 1.25 where id = 'd0000000-0000-4000-8000-000000000002';
+update public.devices set weight_step = 0.625 where id = 'd0000000-0000-4000-8000-000000000002';
 update public.devices set weight_step = 99 where id = 'd0000000-0000-4000-8000-000000000001';
 select is(
   (select weight_step from public.devices where id = 'd0000000-0000-4000-8000-000000000002'),
-  1.25::numeric, 'members may edit devices at public studios');
+  0.625::numeric, 'members may edit devices at public studios');
 select is(
   (select weight_step from public.devices where id = 'd0000000-0000-4000-8000-000000000001'),
   null::numeric, 'devices at someone else''s private place stay untouched');
@@ -195,7 +195,7 @@ select is((select count(*) from public.devices), 1::bigint,
   'devices at private places of other groups are hidden');
 select is((select count(*) from public.training_focuses), 7::bigint,
   'training focuses of other groups are hidden');
-select is((select count(*) from public.training_types), 7::bigint,
+select is((select count(*) from public.training_types), 8::bigint,
   'personal training types of other groups are hidden');
 reset role;
 

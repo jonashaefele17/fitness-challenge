@@ -77,3 +77,40 @@ describe('NumberWheel typing', () => {
     expect(onChange).toHaveBeenCalledWith(55);
   });
 });
+
+describe('NumberWheel steps', () => {
+  it('keeps three decimals for steps of 0.625', () => {
+    render(
+      <NumberWheel
+        value={1.25}
+        suggested={false}
+        step={0.625}
+        label="Gewicht"
+        format={String}
+        parse={Number}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('1.875')).toBeTruthy();
+    expect(screen.getByText('0.625')).toBeTruthy();
+  });
+});
+
+describe('NumberWheel tap', () => {
+  it('focuses the field within the tap and keeps the old value when it is left empty', async () => {
+    const onSave = vi.fn();
+    render(<Harness onSave={onSave} />);
+    const column = screen.getByRole('spinbutton').firstElementChild;
+    if (!column) throw new Error('no wheel column');
+    fireEvent.pointerDown(column, { isPrimary: true, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(column, { isPrimary: true, button: 0, pointerId: 1 });
+    // Already there and focused when the event returns (iOS opens the keyboard only then).
+    const field = screen.getByRole('textbox', { name: 'Gewicht' });
+    expect(document.activeElement).toBe(field);
+
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+    fireEvent.click(await screen.findByRole('button', { name: 'Speichern' }));
+    expect(onSave).toHaveBeenCalledWith(50);
+  });
+});

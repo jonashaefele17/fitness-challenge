@@ -5,6 +5,7 @@ import type { WorkoutItem } from './types';
 describe('formatting', () => {
   it('uses German decimals', () => {
     expect(formatKg(72.5)).toBe('72,5');
+    expect(formatKg(1.875)).toBe('1,875');
     expect(formatKg(null)).toBe('–');
   });
 

@@ -7,6 +7,7 @@ export {
   type CreateExerciseInput,
 } from './api/useCatalog';
 export { trainingKeys } from './api/keys';
+export { workoutMutationKey } from './api/useWorkout';
 export {
   useActiveWorkout,
   useAddExercise,

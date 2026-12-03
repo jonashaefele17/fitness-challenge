@@ -6,10 +6,10 @@ import { useId, type ReactNode, type SVGProps } from 'react';
  * The key comes from training_types.icon; unknown keys get the neutral icon, so a new key in
  * the data never breaks the app.
  *
- * barbell, run, bike, football and table_tennis outlines and the barbell/bike filled shapes
- * are Tabler Icons (https://tabler.io/icons, MIT License, © Paweł Kuna); home_gym, mobility
- * (tree pose), generic and the other filled shapes are our own. Filled shapes cut their
- * details out with a mask, so they work on any background.
+ * barbell, run, bike, football, basketball and table_tennis outlines and the barbell/bike
+ * filled shapes are Tabler Icons (https://tabler.io/icons, MIT License, © Paweł Kuna);
+ * home_gym, mobility (tree pose), generic and the other filled shapes are our own. Filled
+ * shapes cut their details out with a mask, so they work on any background.
  */
 const outline: Record<string, ReactNode> = {
   // Studio (Tabler "barbell")
@@ -44,6 +44,13 @@ const outline: Record<string, ReactNode> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7l4.76 3.45L15 16H9l-1.76-5.55zM12 7V3m3 13 2.5 3m-.74-8.55 3.74-1.45m-11.44 7.05-2.56 2.95m.74-8.55L3.24 9.55" />
+    </>
+  ),
+  // Basketball (Tabler "ball-basketball")
+  basketball: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.65 5.65l12.7 12.7M5.65 18.35l12.7-12.7M12 3a9 9 0 0 0 9 9M3 12a9 9 0 0 1 9 9" />
     </>
   ),
   // Tischtennis (Tabler "ping-pong")
@@ -113,6 +120,21 @@ const filled: Record<string, (mask: string) => ReactNode> = {
         <rect width="24" height="24" fill="white" />
         <path
           d="M12 7l4.76 3.45L15 16H9l-1.76-5.55zM12 7V2.5m3 13.5 2.8 3.4m-1.04-8.95 4.2-1.6m-11.92 7.2-2.84 3.4m1.04-8.95L2.8 9.5"
+          stroke="black"
+          strokeWidth={1.6}
+          fill="none"
+        />
+      </mask>
+      <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" mask={`url(#${mask})`} />
+    </>
+  ),
+  // Solid ball, the seams cut out
+  basketball: (mask) => (
+    <>
+      <mask id={mask}>
+        <rect width="24" height="24" fill="white" />
+        <path
+          d="M4.9 4.9l14.2 14.2M4.9 19.1l14.2-14.2M12 2a10 10 0 0 0 10 10M2 12a10 10 0 0 1 10 10"
           stroke="black"
           strokeWidth={1.6}
           fill="none"

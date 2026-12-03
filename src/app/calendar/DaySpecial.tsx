@@ -1,11 +1,13 @@
 import { DayWeight } from '@/features/body';
+import { DayHabits } from '@/features/habits';
 import { FinishFlagIcon, FlagIcon, ScaleIcon } from '@/shared/ui';
 import { calendarMarkersByDay } from '../dayMarkers';
 import { useDayMarkers } from './useDayMarkers';
 
 /**
  * "Besonderes" at the top of a calendar day: its special days (season start or end, weigh
- * day, check-in due) as quiet lines, then the day's weight.
+ * day, check-in due) as quiet lines, then the day's weight and
+ * its habits (both can be entered afterwards).
  */
 export function DaySpecial({ day }: { day: string }) {
   const markers = calendarMarkersByDay(useDayMarkers(day, day)).get(day) ?? [];
@@ -36,6 +38,7 @@ export function DaySpecial({ day }: { day: string }) {
         </ul>
       )}
       <DayWeight day={day} />
+      <DayHabits day={day} />
     </>
   );
 }

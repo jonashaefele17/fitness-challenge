@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-route
 import { AppBadgeSync } from '@/features/notifications';
 import { useActiveWorkout, WorkoutMiniBar } from '@/features/training';
 import { fade } from '@/shared/design-tokens';
+import { useTodayKey } from '@/shared/lib';
 import { Toaster } from '@/shared/ui';
 import { paths } from '../paths';
 import { PillNav } from './PillNav';
@@ -19,11 +20,14 @@ export function AppShell() {
     location.pathname === paths.liveWorkout ||
     location.pathname.startsWith(paths.editWorkout.replace(':workoutId', ''));
   const workoutRunning = Boolean(useActiveWorkout().data);
+  // Screens read "today" once when they open. A new day starts them afresh, so nothing is
+  // entered for yesterday in an app left open overnight. A workout screen stays as it is.
+  const today = useTodayKey();
 
   return (
     <div className="min-h-dvh">
       <motion.main
-        key={location.pathname}
+        key={fullScreen ? location.pathname : `${location.pathname}:${today}`}
         className={fullScreen ? undefined : 'pb-nav-clearance'}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}

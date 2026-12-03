@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -195,6 +195,19 @@ insert into public.notifications (recipient_id, group_id, category, event, actor
 values ('33333333-3333-4333-8333-333333333333', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
         'replies', 'reply', '44444444-4444-4444-8444-444444444444', 'feed_event', gen_random_uuid());
 select ok(private.push_work_pending(), 'a deliverable notification wakes the schedule');
+
+-- An unknown time zone must never be stored: it would stop the shared jobs for everyone.
+insert into public.notification_prefs (user_id, time_zone)
+values ('44444444-4444-4444-8444-444444444444', 'Etc/Unknown')
+on conflict (user_id) do update set time_zone = excluded.time_zone;
+select is(
+  (select time_zone from public.notification_prefs where user_id = '44444444-4444-4444-8444-444444444444'),
+  'Europe/Berlin', 'an unknown time zone falls back to the default');
+update public.notification_prefs set time_zone = 'America/New_York'
+ where user_id = '44444444-4444-4444-8444-444444444444';
+select is(
+  (select time_zone from public.notification_prefs where user_id = '44444444-4444-4444-8444-444444444444'),
+  'America/New_York', 'a known time zone is kept');
 
 select * from finish();
 rollback;

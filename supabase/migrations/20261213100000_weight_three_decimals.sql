@@ -2,12 +2,10 @@
 --
 -- Some cable towers go in steps of 0.625 kg. With numeric(6, 2) the step was stored as 0.63
 -- and a set of 1.875 kg as 1.88; the wheel then counted in steps of 0.63 (1.26, 1.89 …).
--- Device steps, device limits and set weights now hold three decimals.
+-- Device steps and set weights now hold three decimals.
 
 alter table public.devices
-  alter column weight_step type numeric(7, 3),
-  alter column weight_min type numeric(7, 3),
-  alter column weight_max type numeric(7, 3);
+  alter column weight_step type numeric(7, 3);
 
 alter table public.device_types
   alter column default_weight_step type numeric(7, 3);
